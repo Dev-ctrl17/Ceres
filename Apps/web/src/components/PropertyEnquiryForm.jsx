@@ -11,6 +11,7 @@ import { useEmailValidation } from '@/hooks/useEmailValidation';
 import { sanitizeFormData, validators } from '@/middleware/security';
 import { sendFormspreeNotification } from '@/hooks/useFormspree';
 import { sendWhatsAppNotification } from '@/hooks/useWhatsApp';
+import { reportGoogleAdsConversion } from '@/lib/googleAds';
 
 const PropertyEnquiryForm = ({ propertyId, propertyTitle, onSuccess }) => {
   const [loading, setLoading] = useState(false);
@@ -61,6 +62,7 @@ const PropertyEnquiryForm = ({ propertyId, propertyTitle, onSuccess }) => {
         .insert([sanitized]);
 
       if (error) throw error;
+      reportGoogleAdsConversion();
 
       // Increment inquiry count
       if (propertyId) {

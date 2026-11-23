@@ -10,6 +10,7 @@ import { useEmailValidation } from "@/hooks/useEmailValidation";
 import { Loader2, MailCheck, MailX } from "lucide-react";
 import { sendFormspreeNotification } from "@/hooks/useFormspree";
 import { sendWhatsAppNotification } from "@/hooks/useWhatsApp";
+import { reportGoogleAdsConversion } from "@/lib/googleAds";
 
 const ContactForm = ({ propertyId = null }) => {
   const [loading, setLoading] = useState(false);
@@ -68,6 +69,7 @@ const ContactForm = ({ propertyId = null }) => {
         .insert(leadData);
 
       if (error) throw error;
+      reportGoogleAdsConversion();
 
       // Send email notification via Formspree (fire-and-forget after Supabase save)
       const emailResult = await sendFormspreeNotification({
