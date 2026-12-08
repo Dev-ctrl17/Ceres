@@ -8,6 +8,7 @@ import puppeteer from 'puppeteer-core';
 import { getAllRoutes } from './scripts/getRoutes.js';
 import { buildImageUrl, buildSeoDescription, buildSeoTitle, getCanonicalUrl } from './src/lib/siteConfig.js';
 import { buildPropertySeo } from './src/lib/propertySeo.js';
+import { generateOrganizationSchema } from './src/lib/structuredData.js';
 import { blogPostsData } from './src/data/blogPosts.js';
 
 const require = createRequire(import.meta.url);
@@ -255,6 +256,7 @@ function sanitizeBuiltAssets(directory) {
     const normalizedPath = path.replaceAll('\\', '/');
     if (/\.html$/i.test(path)) {
       text = normalizeStaticMetadata(text, normalizedPath);
+      text = injectOrganizationSchema(text);
       text = injectTrackingConfiguration(text, normalizedPath);
     }
     if (/\/dist\/blog\/[^/]+\/index\.html$/i.test(normalizedPath)) {
@@ -290,6 +292,15 @@ function sanitizeBuiltAssets(directory) {
     }
     if (text !== content.toString('utf8')) writeFileSync(path, text);
   }
+}
+
+function injectOrganizationSchema(html) {
+  if (!/<head\b/i.test(html) || /"@type"\s*:\s*"Organization"/i.test(html)) return html;
+  const schema = JSON.stringify(generateOrganizationSchema());
+  return html.replace(
+    /<\/head>/i,
+    `<script type="application/ld+json">${schema}</script>\n</head>`,
+  );
 }
 
 function injectTrackingConfiguration(html, filePath) {

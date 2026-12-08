@@ -40,7 +40,14 @@ const urls = [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi)].map((match) =>
   match[1].replaceAll('&amp;', '&').trim()
 );
 const urlEntries = [...xml.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/gi)];
+const listingRewrite = (vercel.rewrites || []).find((item) => (
+  item.source === '/properties/:slug'
+  && item.destination === '/properties/:slug/index.html'
+));
 
+if (!listingRewrite) {
+  failures.push('Vercel must rewrite /properties/:slug to its prerendered index.html');
+}
 if (!/^\s*Sitemap:\s*https:\/\/www\.luxurypropertiesltd\.com\.ng\/sitemap\.xml\s*$/im.test(robots)) {
   failures.push('robots.txt must reference https://www.luxurypropertiesltd.com.ng/sitemap.xml');
 }

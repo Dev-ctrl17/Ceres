@@ -1,6 +1,7 @@
 export const company = {
   name: 'Luxury Properties Ltd',
   url: 'https://www.luxurypropertiesltd.com.ng',
+  registrationNumber: 'RC 9601729',
   phoneNumbers: ['09056201176', '07069286610'],
   // TODO: Confirm that info@luxurypropertiesltd.com is the correct company email.
   email: 'info@luxurypropertiesltd.com',

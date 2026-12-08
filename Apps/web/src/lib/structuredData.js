@@ -2,7 +2,7 @@
 // Automatically generates schema.org markup for property listings
 import { buildAbsoluteUrl, buildImageUrl, getCanonicalUrl } from './siteConfig.js';
 import { buildPropertySeo } from './propertySeo.js';
-import { company, getInternationalPhoneNumber } from '@/config/company.js';
+import { company, getInternationalPhoneNumber } from '../config/company.js';
 
 const ORGANIZATION_ID = `${getCanonicalUrl('/')}#organization`;
 const REAL_ESTATE_AGENT_ID = `${getCanonicalUrl('/')}#real-estate-agent`;
@@ -120,6 +120,11 @@ export const generateOrganizationSchema = () => {
         '@id': ORGANIZATION_ID,
         name: company.name,
         url: getCanonicalUrl('/'),
+        identifier: {
+          '@type': 'PropertyValue',
+          propertyID: 'CAC Registration Number',
+          value: company.registrationNumber,
+        },
         email: company.email,
         telephone: company.phoneNumbers.map(getInternationalPhoneNumber),
         address: {
@@ -136,6 +141,11 @@ export const generateOrganizationSchema = () => {
         '@id': REAL_ESTATE_AGENT_ID,
         name: company.name,
         url: getCanonicalUrl('/'),
+        identifier: {
+          '@type': 'PropertyValue',
+          propertyID: 'CAC Registration Number',
+          value: company.registrationNumber,
+        },
         email: company.email,
         telephone: company.phoneNumbers.map(getInternationalPhoneNumber),
         address: {
