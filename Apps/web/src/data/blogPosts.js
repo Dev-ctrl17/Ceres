@@ -2,6 +2,7 @@
 export const blogPostsData = [
   {
     title: "The Ultimate Real Estate Buying Guide: Navigating Property Ownership in Nigeria",
+    seoTitle: "Nigerian Property Buying Guide 2026",
     slug: "nigerian-real-estate-buying-guide",
     date: "2026-06-15",
     readTime: "12 min read",
@@ -14,6 +15,7 @@ export const blogPostsData = [
   },
   {
     title: "Nigerian Real Estate News: The Ultimate Guide to Property Market Trends and Wealth Opportunities",
+    seoTitle: "Nigerian Real Estate News 2026",
     slug: "real-estate-news-market-trends",
     date: "2026-06-15",
     readTime: "10 min read",
@@ -26,6 +28,7 @@ export const blogPostsData = [
   },
   {
     title: "The Ultimate Blueprint for Wealth Creation: Elite Real Estate Investment Tips in Nigeria",
+    seoTitle: "Nigeria Property Investment Tips",
     slug: "real-estate-investment-tips-nigeria",
     date: "2026-06-15",
     readTime: "15 min read",
@@ -38,6 +41,7 @@ export const blogPostsData = [
   },
   {
     title: "The Ultimate Nigerian Property Selling Guide: Maximize Value and Close Faster",
+    seoTitle: "Nigerian Property Selling Guide",
     slug: "property-selling-guide-nigeria",
     date: "2026-06-15",
     readTime: "11 min read",
@@ -50,6 +54,7 @@ export const blogPostsData = [
   },
   {
     title: "Navigating the Nigerian Real Estate Market Trend: A 2026 Comprehensive Investor's Guide",
+    seoTitle: "Nigeria Property Market Trends 2026",
     slug: "market-trend-blog-post",
     date: "2026-06-15",
     readTime: "9 min read",
@@ -62,6 +67,7 @@ export const blogPostsData = [
   },
   {
     title: "Diaspora Guide: How to Buy Luxury Property in Nigeria from Abroad 2026",
+    seoTitle: "Diaspora Property Buying Guide Nigeria",
     slug: "diaspora-guide-buy-property-nigeria-abroad",
     date: "2026-06-16",
     readTime: "15 min read",
@@ -74,6 +80,7 @@ export const blogPostsData = [
   },
   {
     title: "Most Expensive Neighborhoods in Lagos: Complete Price Guide 2026",
+    seoTitle: "Lagos' Most Expensive Neighborhoods",
     slug: "most-expensive-neighborhoods-lagos-2026",
     date: "2026-06-16",
     readTime: "13 min read",
@@ -86,6 +93,7 @@ export const blogPostsData = [
   },
   {
     title: "Luxury Property Lekki Complete Guide",
+    seoTitle: "Luxury Property Guide to Lekki",
     slug: "luxury-property-lekki-complete-guide",
     date: "2026-06-16",
     readTime: "14 min read",
@@ -98,6 +106,7 @@ export const blogPostsData = [
   },
   {
     title: "How to Buy Luxury Property in Nigeria",
+    seoTitle: "Luxury Property Buying Guide Nigeria",
     slug: "how-to-buy-luxury-property-nigeria",
     date: "2026-06-16",
     readTime: "16 min read",
@@ -110,6 +119,7 @@ export const blogPostsData = [
   },
   {
     title: "Ikoyi Real Estate Guide",
+    seoTitle: "Ikoyi Real Estate Guide 2026",
     slug: "ikoyi-real-estate-guide",
     date: "2026-06-16",
     readTime: "12 min read",
@@ -122,6 +132,7 @@ export const blogPostsData = [
   },
   {
     title: "Banana Island Property Guide",
+    seoTitle: "Banana Island Property Guide",
     slug: "banana-island-property-guide",
     date: "2026-06-16",
     readTime: "11 min read",
@@ -134,6 +145,7 @@ export const blogPostsData = [
   },
   {
     title: "Victoria Island Luxury Real Estate Guide",
+    seoTitle: "Victoria Island Luxury Property Guide",
     slug: "victoria-island-luxury-real-estate-guide",
     date: "2026-06-16",
     readTime: "13 min read",
@@ -146,6 +158,7 @@ export const blogPostsData = [
   },
   {
     title: "Luxury Real Estate Investment ROI Lagos",
+    seoTitle: "Lagos Luxury Property Investment ROI",
     slug: "luxury-real-estate-investment-roi-lagos",
     date: "2026-06-16",
     readTime: "14 min read",
@@ -158,6 +171,7 @@ export const blogPostsData = [
   },
   {
     title: "Luxury Home Cost Lagos 2026",
+    seoTitle: "Luxury Home Prices in Lagos 2026",
     slug: "luxury-home-cost-lagos-2026",
     date: "2026-06-16",
     readTime: "10 min read",
@@ -170,6 +184,7 @@ export const blogPostsData = [
   },
   {
     title: "Best Areas in Lagos for Expats",
+    seoTitle: "Best Lagos Neighborhoods for Expats",
     slug: "best-areas-lagos-expats",
     date: "2026-06-16",
     readTime: "12 min read",
@@ -182,6 +197,7 @@ export const blogPostsData = [
   },
   {
     title: "Documents Needed to Buy Property in Nigeria",
+    seoTitle: "Property Purchase Documents Nigeria",
     slug: "documents-needed-buy-property-nigeria",
     date: "2026-06-16",
     readTime: "8 min read",
@@ -194,6 +210,7 @@ export const blogPostsData = [
   },
   {
     title: "Off-Market Properties Lagos",
+    seoTitle: "Lagos Off-Market Luxury Properties",
     slug: "off-market-properties-lagos",
     date: "2026-06-16",
     readTime: "9 min read",
@@ -206,6 +223,7 @@ export const blogPostsData = [
   },
   {
     title: "Certificate of Occupancy vs Governor's Consent in Nigeria",
+    seoTitle: "C of O vs Governor's Consent",
     slug: "certificate-of-occupancy-vs-governors-consent",
     date: "2026-06-16",
     readTime: "11 min read",
@@ -218,6 +236,7 @@ export const blogPostsData = [
   },
   {
     title: "How to Sell Luxury Property Fast in Lagos",
+    seoTitle: "Selling Luxury Property in Lagos",
     slug: "sell-luxury-property-fast-lagos",
     date: "2026-06-16",
     readTime: "10 min read",
@@ -230,6 +249,7 @@ export const blogPostsData = [
   },
   {
     title: "Governor's Consent Timeline Lagos 2026",
+    seoTitle: "Governor's Consent Timeline Lagos",
     slug: "governors-consent-timeline-lagos-2026",
     date: "2026-06-16",
     readTime: "7 min read",
@@ -242,6 +262,7 @@ export const blogPostsData = [
   },
   {
     title: "Luxury Concierge Real Estate Nigeria",
+    seoTitle: "Luxury Real Estate Concierge Nigeria",
     slug: "luxury-concierge-real-estate-nigeria",
     date: "2026-06-16",
     readTime: "9 min read",
@@ -254,6 +275,7 @@ export const blogPostsData = [
   },
   {
     title: "Voice Search Optimized FAQs",
+    seoTitle: "Luxury Property Buying FAQs",
     slug: "voice-search-optimized-faqs",
     date: "2026-06-16",
     readTime: "6 min read",

@@ -7,7 +7,7 @@ import PropertyCard from '@/components/PropertyCard.jsx';
 import PropertyFilter from '@/components/PropertyFilter.jsx';
 import { useProperties } from '@/hooks/useProperties.js';
 import { usePageBackgrounds } from '@/hooks/usePageBackgrounds';
-import { getCanonicalUrl } from '@/lib/siteConfig.js';
+import { buildSeoDescription, buildSeoTitle, getCanonicalUrl } from '@/lib/siteConfig.js';
 
 const PropertiesPage = () => {
   const { getBackground } = usePageBackgrounds();
@@ -29,10 +29,12 @@ const PropertiesPage = () => {
   const { properties, loading, total } = useProperties({ ...appliedFilters, page });
   const canonicalUrl = getCanonicalUrl(page > 1 ? `/properties/page/${page}` : '/properties');
   const pageCount = Math.ceil(total / 24);
-  const pageTitle = page > 1 ? `Luxury Homes for Sale in Lagos (Page ${page}) | Luxury Properties Ltd` : 'Luxury Homes for Sale in Lagos | Luxury Properties Ltd';
-  const pageDescription = page > 1
+  const pageTitle = buildSeoTitle(page > 1
+    ? `Page ${page} Luxury Homes for Sale in Lagos`
+    : 'Luxury Homes for Sale in Lagos');
+  const pageDescription = buildSeoDescription(page > 1
     ? `Explore page ${page} of verified luxury homes, apartments, duplexes and investment properties for sale and rent in Lagos, Abuja and across Nigeria.`
-    : 'Browse our complete collection of verified luxury properties for sale and rent in Lagos, Abuja, and across Nigeria. Filter by location, type, and budget.';
+    : 'Browse our complete collection of verified luxury properties for sale and rent in Lagos, Abuja, and across Nigeria. Filter by location, type, and budget.');
 
   const handleSearch = () => {
     setAppliedFilters(filters);

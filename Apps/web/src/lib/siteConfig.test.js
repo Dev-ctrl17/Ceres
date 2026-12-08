@@ -8,6 +8,16 @@ test('decodes apostrophes and HTML entities before formatting a title', () => {
   assert.doesNotMatch(title, /&amp;|&#39;/);
 });
 
+test('decodes nested entities, normalizes acronyms, and removes empty title separators', () => {
+  const title = buildSeoTitle('Nysc Epan Rc Faq C Of O — Luxury Properties Ltd');
+  assert.match(title, /NYSC EPAN RC FAQ C of O/);
+  assert.doesNotMatch(title, /—\s*\||&amp;/);
+
+  const nestedEntityTitle = buildSeoTitle('News &amp;amp; Trends in Lagos');
+  assert.match(nestedEntityTitle, /News & Trends in Lagos/);
+  assert.doesNotMatch(nestedEntityTitle, /&amp;/);
+});
+
 test('truncates long titles at a word boundary before adding the brand suffix', () => {
   const title = buildSeoTitle('Luxury Governor’s Consent and Property Investment Opportunities Across Lagos (2026)');
   assert.ok(title.length <= 60);

@@ -105,18 +105,31 @@ function normalizeStaticMetadata(html, filePath) {
     [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)].at(-1)?.[1]?.trim() || ''
   );
   const originalDescription = getMetaContent(html, 'name', 'description');
-  const isProperty = new URL(normalizedCanonical).pathname.startsWith('/properties/');
+  const pathname = new URL(normalizedCanonical).pathname;
+  const isProperty = /^\/properties\/(?!page\/)[^/]+\/?$/.test(pathname);
+  const isCookiePolicy = pathname === '/cookie-policy';
   const isBlog = /[\\/]blog[\\/]/i.test(filePath)
     && !/[\\/]blog[\\/](?:index\.html|listicle(?:[\\/]index\.html)?)$/i.test(filePath);
-  const pathname = new URL(normalizedCanonical).pathname;
-  const isCertificateGuide = pathname === '/blog/certificate-of-occupancy-vs-governors-consent';
-  const isCookiePolicy = pathname === '/cookie-policy';
+  const blogSlug = pathname.split('/').filter(Boolean).at(-1);
+  const post = blogPostsData.find((item) => item.slug === blogSlug);
+  const titleOverrides = {
+    '/careers/nysc-legal-admin': 'NYSC Legal & Administrative Support',
+    '/cookie-policy': 'Cookie Policy for Website Visitors',
+    '/contact': 'Contact the Lagos Property Team',
+    '/faq': 'Luxury Property Buyer FAQs in Lagos',
+    '/office-locations': 'Office Locations in Lagos & Nigeria',
+    '/privacy-policy': 'Privacy Policy for Website Visitors',
+    '/refer-and-earn': 'Property Buyer Referral Programme',
+    '/refund-policy': 'Refund Policy for Property Services',
+    '/terms-conditions': 'Terms for Property Services',
+  };
   if (isProperty && (!originalTitle || !originalDescription)) {
     throw new Error(`[seo-guard] Listing metadata is missing in ${filePath}`);
   }
 
-  const title = isProperty || isBlog || isCookiePolicy ? originalTitle : buildSeoTitle(originalTitle);
-  const description = isProperty || isCertificateGuide || isCookiePolicy ? originalDescription : buildSeoDescription(originalDescription);
+  const titleSource = isBlog ? post?.seoTitle || originalTitle : titleOverrides[pathname] || originalTitle;
+  const title = isProperty ? originalTitle : buildSeoTitle(titleSource);
+  const description = buildSeoDescription(originalDescription);
   const image = getMetaContent(html, 'property', 'og:image');
   const socialImage = buildImageUrl(image || '/og-image.png');
   const canonicalTag = `<link rel="canonical" href="${escapeAttribute(normalizedCanonical)}">`;
@@ -145,8 +158,6 @@ function normalizeStaticMetadata(html, filePath) {
     ));
   }
 
-  const blogSlug = new URL(normalizedCanonical).pathname.split('/').filter(Boolean).at(-1);
-  const post = blogPostsData.find((item) => item.slug === blogSlug);
   let hasBlogPosting = false;
   if (isBlog) {
     if (/\[author name to be added\]/i.test(html) || /\[author name to be added\]/i.test(post?.authorName || '')) {

@@ -46,17 +46,23 @@ function decodeHtmlEntities(value) {
     mdash: '\u2014',
     hellip: '\u2026',
   };
-  return String(value || '').replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, value) => {
-    if (value[0] === '#') {
-      const codePoint = value[1].toLowerCase() === 'x'
-        ? Number.parseInt(value.slice(2), 16)
-        : Number.parseInt(value.slice(1), 10);
-      return Number.isFinite(codePoint) && codePoint > 0 && codePoint <= 0x10ffff
-        ? String.fromCodePoint(codePoint)
-        : entity;
-    }
-    return entities[value.toLowerCase()] ?? entity;
-  });
+  let decoded = String(value || '');
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = decoded.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, value) => {
+      if (value[0] === '#') {
+        const codePoint = value[1].toLowerCase() === 'x'
+          ? Number.parseInt(value.slice(2), 16)
+          : Number.parseInt(value.slice(1), 10);
+        return Number.isFinite(codePoint) && codePoint > 0 && codePoint <= 0x10ffff
+          ? String.fromCodePoint(codePoint)
+          : entity;
+      }
+      return entities[value.toLowerCase()] ?? entity;
+    });
+    if (next === decoded) break;
+    decoded = next;
+  }
+  return decoded;
 }
 
 function trimAtWordBoundary(value, maxLength) {
@@ -73,6 +79,7 @@ export function buildSeoTitle(title, maxLength = 60) {
     .replace(/\p{Extended_Pictographic}/gu, '')
     .replace(/\s+/g, ' ')
     .replace(/Luxury Properties Ltd/gi, '')
+    .replace(/\s*[–—]\s*/g, ' ')
     .replace(/[|:]+/g, ' ')
     .replace(/^[\s–-]+|[\s–-]+$/g, '')
     .replace(/\s+/g, ' ')
@@ -82,6 +89,15 @@ export function buildSeoTitle(title, maxLength = 60) {
     clean = clean.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
   }
   clean = clean.replace(/\b[A-Z]{2,}\b/g, (word) => `${word[0]}${word.slice(1).toLowerCase()}`);
+  clean = clean
+    .replace(/\bc\s+of\s+o\b/gi, 'C of O')
+    .replace(/\b(nysc|epan|rc|faq|bq)\b/gi, (word) => ({
+      nysc: 'NYSC',
+      epan: 'EPAN',
+      rc: 'RC',
+      faq: 'FAQ',
+      bq: 'BQ',
+    })[word.toLowerCase()]);
 
   const suffix = ' | Luxury Properties Ltd';
   const budget = Math.max(1, maxLength - suffix.length);

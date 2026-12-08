@@ -86,7 +86,6 @@ const PropertyDetailsPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const [property, setProperty] = useState(null);
-  const [hasDuplicateTitle, setHasDuplicateTitle] = useState(false);
   const [similarProperties, setSimilarProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -108,7 +107,6 @@ const PropertyDetailsPage = () => {
       }
 
       setProperty(null);
-      setHasDuplicateTitle(false);
       setLoading(true);
       if (window.__PRERENDERING__ && Array.isArray(window.__PRERENDER_PROPERTIES__)) {
         const record = window.__PRERENDER_PROPERTIES__.find((item) => item.slug === slug);
@@ -120,9 +118,6 @@ const PropertyDetailsPage = () => {
         }
 
         const otherProperties = window.__PRERENDER_PROPERTIES__.filter((item) => item.id !== record.id);
-        setHasDuplicateTitle(window.__PRERENDER_PROPERTIES__.filter((item) => (
-          item.status === PUBLIC_PROPERTY_STATUS && item.title === record.title
-        )).length > 1);
         const targetPrice = Number(String(record.price || '').replace(/[^\d.]/g, ''));
         const sameLocation = otherProperties.filter((item) => (
           record.location && item.location?.toLowerCase().includes(record.location.toLowerCase())
@@ -169,11 +164,6 @@ const PropertyDetailsPage = () => {
 
         if (error) throw error;
 
-        const duplicateTitleQuery = supabase
-          .from('properties')
-          .select('slug', { count: 'exact', head: true })
-          .eq('title', record.title)
-          .eq('status', PUBLIC_PROPERTY_STATUS);
         setProperty(rewriteMediaContent(record, 'property-images'));
 
 
@@ -217,13 +207,6 @@ const PropertyDetailsPage = () => {
             recommendations = [...recommendations, ...(typeMatches || []).filter((item) => !ids.has(item.id))];
           }
           setSimilarProperties(rewriteMediaContent(recommendations.slice(0, 4), 'property-images'));
-        }
-        const { count: sameTitleCount, error: duplicateTitleError } = await duplicateTitleQuery;
-        if (duplicateTitleError) {
-          console.error('Failed to check listing title uniqueness:', duplicateTitleError);
-          setHasDuplicateTitle(true);
-        } else {
-          setHasDuplicateTitle(sameTitleCount > 1);
         }
       } catch (error) {
         console.error('Failed to fetch property:', error);
@@ -313,14 +296,13 @@ const PropertyDetailsPage = () => {
   if (!Number.isFinite(bedroomCount) || bedroomCount < 1) {
     console.warn(`[seo-guard] Bedroom count is missing for property route "${slug}".`);
   }
-  if (propertySeo.title.length > 60 || propertySeo.description.length < 140 || propertySeo.description.length > 160) {
+  if (propertySeo.title.length < 50 || propertySeo.title.length > 60 || propertySeo.description.length < 120 || propertySeo.description.length > 155) {
     const error = new Error(`Listing SEO metadata is outside the required length for property route "${slug}".`);
     console.error('[seo-guard]', error.message);
     throw error;
   }
   const propertyTitle = String(property.title || propertySeo.listingName || 'Luxury Property').trim();
-  const uniquePropertyTitle = hasDuplicateTitle ? `${propertyTitle} (${property.slug})` : propertyTitle;
-  const pageTitle = `${uniquePropertyTitle} | Luxury Properties Ltd`;
+  const pageTitle = propertySeo.title;
   const location = propertySeo.area || property.location || property.city || property.state || '';
 
   const propertyAmenities = property.amenities

@@ -102,17 +102,26 @@ export function buildPropertySeo(property) {
   const titleSuffix = ` | ${company.name}`;
   const titleQualifier = getTitleQualifier(property);
   const titleBudget = 60 - titleSuffix.length;
-  const titleStart = `${bedroomPrefix}${typeLabel} in `;
   const shortArea = area.toLowerCase() === 'victoria island'
     ? 'VI'
     : area.toLowerCase() === 'banana island'
       ? 'Banana Is.'
       : area;
-  const titleEnd = titleQualifier && titleStart.length + shortArea.length + ` +${titleQualifier}`.length <= titleBudget
+  const titleLocation = shortArea && shortArea.toLowerCase() !== 'lagos'
+    ? `${shortArea}, Lagos`
+    : shortArea || 'Lagos';
+  const titleTypeLabel = bedroomCount ? typeLabel.replace(/^Luxury\s+/i, '') : typeLabel;
+  const conciseTitleStart = `${bedroomPrefix}${titleTypeLabel} in `;
+  const titleEnd = titleQualifier
+    && conciseTitleStart.length + ` +${titleQualifier}`.length + 1 <= titleBudget
     ? ` +${titleQualifier}`
     : '';
-  const titleArea = truncateAtWord(shortArea || 'Lagos', titleBudget - titleStart.length - titleEnd.length, false);
-  const title = `${titleStart}${titleArea}${titleEnd}${titleSuffix}`;
+  const titleArea = truncateAtWord(
+    titleLocation,
+    titleBudget - conciseTitleStart.length - titleEnd.length,
+    false,
+  );
+  const title = `${conciseTitleStart}${titleArea}${titleEnd}${titleSuffix}`;
   const price = Number(String(property?.price || '').replace(/[^\d.]/g, ''));
   const rawFeatures = Array.isArray(property?.amenities)
     ? property.amenities
@@ -138,19 +147,19 @@ export function buildPropertySeo(property) {
   const descriptionPrefix = `${bedroomPrefix.toLowerCase()}${typeLabel.toLowerCase()} in ${descriptionLocation}, Lagos. ${concisePrice}`;
   const shortContact = ` Contact ${company.name} for private viewings.`;
   const featurePrefix = ' Key features: ';
-  const featureBudget = 160 - descriptionPrefix.length - shortContact.length - featurePrefix.length - 1;
+  const featureBudget = Math.max(0, 155 - descriptionPrefix.length - shortContact.length - featurePrefix.length - 1);
   const featureValue = features.length
-    ? truncateAtWord(features.join(', '), featureBudget)
+    ? truncateAtWord(features.join(', '), featureBudget, false)
     : '';
   const featureSentence = features.length
-    ? `${featurePrefix}${featureValue}${featureValue.endsWith('...') ? '' : '.'}`
+    ? `${featurePrefix}${featureValue}.`
     : ' Key features are available on request.';
   let description = `${descriptionPrefix}${featureSentence}${shortContact}`;
-  if (description.length < 140) {
+  if (description.length < 120) {
     description = `${descriptionPrefix}${featureSentence} Contact ${company.name} to confirm availability and book a private viewing.`;
   }
-  if (description.length > 160) {
-    description = truncateAtWord(description, 160);
+  if (description.length > 155) {
+    description = truncateAtWord(description, 155, false);
   }
 
   return { area, typeLabel, heading, title, description, listingName };

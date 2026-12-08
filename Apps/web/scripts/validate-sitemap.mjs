@@ -17,6 +17,15 @@ function getAttribute(tag, name) {
   return match?.[1] ?? match?.[2] ?? match?.[3] ?? '';
 }
 
+function decodeHtmlEntities(value) {
+  return value
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>');
+}
+
 function resolveOutputPath(pathname, rewrites) {
   const normalizedPath = decodeURIComponent(pathname).replace(/\\/g, '/');
   const rewrite = rewrites.find((item) => item.source === normalizedPath && !item.source.includes(':'));
@@ -86,18 +95,21 @@ for (const sitemapUrl of urls) {
 
   const html = readFileSync(outputPath, 'utf8');
   const titleMatches = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)];
-  const title = titleMatches[0]?.[1]?.replace(/<[^>]+>/g, '').trim() || '';
+  const title = decodeHtmlEntities(titleMatches[0]?.[1]?.replace(/<[^>]+>/g, '').trim() || '');
   const descriptionTags = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .map(([tag]) => tag)
     .filter((tag) => /\bname=["']description["']/i.test(tag));
   const description = descriptionTags[0]?.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-  const descriptionValue = description?.[1] ?? description?.[2] ?? '';
+  const descriptionValue = decodeHtmlEntities(description?.[1] ?? description?.[2] ?? '');
   const h1Count = [...html.matchAll(/<h1\b[^>]*>/gi)].length;
   if (h1Count !== 1) failures.push(`Sitemap page must have exactly one H1 (${h1Count} found): ${sitemapUrl}`);
   if (titleMatches.length !== 1 || !title) failures.push(`Sitemap page must have exactly one non-empty title: ${sitemapUrl}`);
+  if (title.length < 50 || title.length > 60) {
+    failures.push(`Sitemap page title must be 50-60 characters (${title.length}): ${sitemapUrl}`);
+  }
   if (title.includes('...') || title.includes('…')) failures.push(`Sitemap page title must not contain an ellipsis: ${sitemapUrl}`);
-  if (descriptionTags.length !== 1 || descriptionValue.length < 70 || descriptionValue.length > 160) {
-    failures.push(`Sitemap page must have exactly one meta description of 70-160 characters: ${sitemapUrl}`);
+  if (descriptionTags.length !== 1 || descriptionValue.length < 120 || descriptionValue.length > 155) {
+    failures.push(`Sitemap page must have exactly one meta description of 120-155 characters: ${sitemapUrl}`);
   }
   if (title) {
     if (titles.has(title)) failures.push(`Duplicate title on ${sitemapUrl} and ${titles.get(title)}`);
