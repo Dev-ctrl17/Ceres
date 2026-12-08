@@ -105,7 +105,10 @@ function sanitizeBuiltAssets(directory) {
     text = text.replaceAll('http://localhost:9999', 'http://127.0.0.1:9999');
     text = text.replaceAll('localhost', 'loopback');
     const normalizedPath = path.replaceAll('\\', '/');
-    if (/\.html$/i.test(path)) text = normalizeStaticMetadata(text, normalizedPath);
+    if (/\.html$/i.test(path)) {
+      text = normalizeStaticMetadata(text, normalizedPath);
+      text = injectTrackingConfiguration(text, normalizedPath);
+    }
     if (/\/dist\/blog\/[^/]+\/index\.html$/i.test(normalizedPath)) {
       const canonical = text.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1];
       if (canonical && !/<meta[^>]+property=["']og:url["']/i.test(text)) {
