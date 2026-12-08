@@ -93,11 +93,20 @@ function normalizeStaticMetadata(html, filePath) {
   return output;
 }
 
-function sanitizeBuiltAssets(directory) {
+function sanitizeBuiltAssets(directory, gtmId = null) {
+  const indexPath = resolve(directory, 'index.html');
+  const builtIndex = !gtmId && existsSync(indexPath)
+    ? readFileSync(indexPath, 'utf8')
+    : '';
+  const resolvedGtmId = gtmId
+    || process.env.GTM_ID
+    || builtIndex.match(/googletagmanager\.com\/ns\.html\?id=(GTM-[A-Z0-9]+)/i)?.[1]
+    || 'GTM-KGX5K88P';
+
   for (const entry of readdirSync(directory)) {
     const path = resolve(directory, entry);
     if (statSync(path).isDirectory()) {
-      sanitizeBuiltAssets(path);
+      sanitizeBuiltAssets(path, resolvedGtmId);
       continue;
     }
     const content = readFileSync(path);
@@ -107,6 +116,7 @@ function sanitizeBuiltAssets(directory) {
     const normalizedPath = path.replaceAll('\\', '/');
     if (/\.html$/i.test(path)) {
       text = normalizeStaticMetadata(text, normalizedPath);
+      text = injectGoogleTagManager(text, normalizedPath, resolvedGtmId);
       text = injectTrackingConfiguration(text, normalizedPath);
     }
     if (/\/dist\/blog\/[^/]+\/index\.html$/i.test(normalizedPath)) {
@@ -183,6 +193,42 @@ function validateRenderedHtml(html, route) {
   if (!/<a\s+[^>]*href=["'][^"']+["']/i.test(html)) {
     throw new Error(`No crawlable anchor links found for ${route}`);
   }
+}
+
+function injectGoogleTagManager(html, filePath, gtmId) {
+  if (/\/blog\/amp\//i.test(filePath) || !/<head\b/i.test(html)) return html;
+
+  if (!/^GTM-[A-Z0-9]+$/.test(gtmId)) {
+    throw new Error('GTM_ID must be a valid GTM container ID.');
+  }
+
+  const loaderScript = `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','${gtmId}');</script>`;
+  const noScript = `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtmId}"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
+
+  let output = html
+    .replace(/<script\b[^>]*src=["'][^"']*googletagmanager\.com\/(?:gtm|gtag)\/js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\b(?![^>]*\bsrc=)[^>]*>(?:(?!<\/script>)[\s\S])*(?:googletagmanager\.com\/(?:gtm\.js|gtag\/js)|gtag\s*\(\s*['"]js['"])(?:(?!<\/script>)[\s\S])*<\/script>/gi, '')
+    .replace(/<noscript\b[^>]*>[\s\S]*?googletagmanager\.com\/ns\.html[\s\S]*?<\/noscript>/gi, '');
+
+  output = output.replace(/<head\b[^>]*>/i, (tag) => `${tag}\n${loaderScript}`);
+  return output.replace(/<body\b[^>]*>/i, (tag) => `${tag}\n${noScript}`);
+}
+
+function injectTrackingConfiguration(html, filePath) {
+  if (/\/blog\/amp\//i.test(filePath)) return html;
+
+  const trackerPattern = /<script\b(?=[^>]*\bsrc=["']\/contact-conversion\.js(?:\?[^"']*)?["'])[^>]*>/gi;
+  const hasTracker = /<script\b(?=[^>]*\bsrc=["']\/contact-conversion\.js(?:\?[^"']*)?["'])[^>]*>/i.test(html);
+  if (!hasTracker && /<\/head>/i.test(html)) {
+    html = html.replace(/<\/head>/i, '<script defer src="/contact-conversion.js"></script>\n</head>');
+  }
+
+  return html.replace(trackerPattern, (tag) => tag.replace(/\sdata-(?:google-tag-id|legacy-google-tag-id|google-ads-id|google-ads-conv-label)=["'][^"']*["']/gi, ''));
 }
 
 // Load .env for Supabase credentials (getAllRoutes needs them)
