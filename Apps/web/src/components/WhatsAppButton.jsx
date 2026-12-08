@@ -3,8 +3,11 @@ import { company, getInternationalPhoneNumber } from '@/config/company.js';
 
 const WHATSAPP_SALES_NUMBER = company.phoneNumbers[0];
 const WHATSAPP_SUPPORT_NUMBER = company.phoneNumbers[1];
-const PRE_FILLED_MESSAGE = "Hello Luxury Properties, I'm interested in one of your properties.";
 const INSTAGRAM_URL = company.socialLinks.find(({ platform }) => platform === 'Instagram')?.url;
+
+const getWhatsAppUrl = (number) => (
+  `https://wa.me/${getInternationalPhoneNumber(number).replace(/\D/g, '')}`
+);
 
 const WhatsAppButton = () => {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
@@ -35,26 +38,6 @@ const WhatsAppButton = () => {
 
   const togglePopup = () => {
     setIsPopupOpen((prev) => !prev);
-  };
-
-  const handleOptionClick = (number) => {
-    setIsPopupOpen(false);
-    if (typeof window.trackLeadConversion === 'function') {
-      window.trackLeadConversion({ leadType: 'whatsapp', buttonLocation: 'sticky' });
-    } else {
-      console.error('[tracking] WhatsApp lead tracking is unavailable.');
-    }
-
-    const whatsappUrl = `https://wa.me/${getInternationalPhoneNumber(number).replace(/\D/g, '')}`;
-    const trackedUrl = typeof window.buildTrackedWhatsAppUrl === 'function'
-      ? window.buildTrackedWhatsAppUrl(whatsappUrl, PRE_FILLED_MESSAGE)
-      : `${whatsappUrl}?text=${encodeURIComponent(PRE_FILLED_MESSAGE)}`;
-
-    window.open(
-      trackedUrl,
-      '_blank',
-      'noopener,noreferrer'
-    );
   };
 
   const handleKeyDown = (e) => {
@@ -132,8 +115,13 @@ const WhatsAppButton = () => {
             </div>
 
             {/* Sales Option */}
-            <button
-              onClick={() => handleOptionClick(WHATSAPP_SALES_NUMBER)}
+            <a
+              href={getWhatsAppUrl(WHATSAPP_SALES_NUMBER)}
+              data-whatsapp-number={getInternationalPhoneNumber(WHATSAPP_SALES_NUMBER).replace(/\D/g, '')}
+              data-button-location="sticky"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setIsPopupOpen(false)}
               role="menuitem"
               className="
                 w-full flex items-center gap-3 px-4 py-3
@@ -153,14 +141,19 @@ const WhatsAppButton = () => {
                 <div className="text-sm font-medium text-gray-900">Sales</div>
                 <div className="text-xs text-gray-500">+234 905 620 1176</div>
               </div>
-            </button>
+            </a>
 
             {/* Divider */}
             <div className="border-t border-gray-100" />
 
             {/* Support Option */}
-            <button
-              onClick={() => handleOptionClick(WHATSAPP_SUPPORT_NUMBER)}
+            <a
+              href={getWhatsAppUrl(WHATSAPP_SUPPORT_NUMBER)}
+              data-whatsapp-number={getInternationalPhoneNumber(WHATSAPP_SUPPORT_NUMBER).replace(/\D/g, '')}
+              data-button-location="sticky"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setIsPopupOpen(false)}
               role="menuitem"
               className="
                 w-full flex items-center gap-3 px-4 py-3
@@ -180,7 +173,7 @@ const WhatsAppButton = () => {
                 <div className="text-sm font-medium text-gray-900">Inquiries</div>
                 <div className="text-xs text-gray-500">+234 703 972 6375</div>
               </div>
-            </button>
+            </a>
           </div>
         )}
       </div>

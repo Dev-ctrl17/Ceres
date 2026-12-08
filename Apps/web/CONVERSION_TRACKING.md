@@ -1,25 +1,42 @@
-# Conversion tracking setup and test
+# Google Tag Manager and lead tracking
 
-## Environment
+## Build configuration
 
-Set these in the build environment (for example, Vercel Project Settings):
+Set `GTM_ID` in the deployment environment if the container changes. The default is `GTM-KGX5K88P`. The site installs this GTM container once and sends tracking data through `dataLayer`; it does not load `gtag.js` directly.
 
-- `VITE_GOOGLE_TAG_ID`: the site-wide Google tag ID (`GT-...`). The existing `VITE_GTM_CONTAINER_ID` name remains a compatibility fallback, but its configured value is a Google tag ID, not a GTM container ID.
-- `GOOGLE_ADS_ID`: Google Ads destination ID (`AW-...`).
-- `GOOGLE_ADS_CONV_LABEL`: the conversion action label from Google Ads.
+The app also pushes `virtual_page_view` after React Router navigation. Clicks on WhatsApp and telephone links push `whatsapp_click` or `call_click`, followed by one `generate_lead` event. Click IDs (`gclid`, `gbraid`, `wbraid`) and every landing-page `utm_*` parameter are retained in session storage and added to subsequent dataLayer events.
 
-The Google tag must be connected to the GA4 property that marketing uses for DebugView. The Ads ID and conversion label are intentionally not given code defaults. Until both Ads variables are configured, `generate_lead` events can be sent to the configured Google tag, but Google Ads conversion events are disabled and the browser console warns.
+## Configure the GTM container
 
-## Manual verification
+1. In [Google Tag Manager](https://tagmanager.google.com/), open container `GTM-KGX5K88P`.
+2. Create Custom Event triggers:
+   - Event name `whatsapp_click`, trigger name `CE - WhatsApp click`.
+   - Event name `call_click`, trigger name `CE - Call click`.
+   - Event name `generate_lead`, trigger name `CE - Generate lead`.
+   - Event name `virtual_page_view`, trigger name `CE - Virtual page view`.
+3. If you need event parameters in tags, create Data Layer Variables for `page_path`, `page_title`, `link_url`, `area`, `button_location`, `lead_type`, `property_slug`, `gclid`, `gbraid`, `wbraid`, and the UTM fields used by your campaigns.
+4. Create a **Conversion Linker** tag and set its trigger to **All Pages**.
+5. After receiving the Google Ads conversion action details, create one **Google Ads Conversion Tracking** tag:
+   - **Conversion ID:** enter the numeric ID only (omit the `AW-` prefix).
+   - **Conversion Label:** enter the exact label from the conversion action.
+   - **Trigger:** `CE - Generate lead`.
 
-1. Publish a build with the three environment variables set. In Tag Assistant, connect to the production site and confirm the configured `GT-...` Google tag loads once.
-2. Open a landing page with test attribution, for example `/landing/luxury-house-for-sale-ikoyi?utm_source=google&utm_campaign=ikoyi-ad`. In DevTools, run:
+   Trigger the Ads conversion tag on `generate_lead` only. Both click-specific events and the lead event are emitted for a click; triggering on all of them would count one enquiry more than once.
+6. If the GTM container has a GA4 property, create GA4 Event tags for `whatsapp_click`, `call_click`, and `generate_lead`, each with its matching Custom Event trigger. Map the data layer variables that are useful as event parameters. For SPA page views, send GA4 `page_view` from the `virtual_page_view` trigger, mapping `page_path` and `page_title`; disable automatic page-view sending on the GA4 Google tag to avoid duplicates.
+7. Click **Preview**, enter the site URL, and connect Tag Assistant. Verify the event sequence and that the expected tags fire before submitting the container. After review, click **Submit**, add a version name, and **Publish**.
+
+## Test after deployment
+
+1. Open GTM Preview / Tag Assistant for the deployed site. Confirm one GTM container loads and the Conversion Linker fires on the initial page load.
+2. In the browser console, inspect the landing attribution:
 
    ```js
    JSON.parse(sessionStorage.getItem('_lpl_ad_attribution_v1'))
    ```
 
-   The stored object should include `utm_source` and `utm_campaign`. Click the WhatsApp CTA; the prefilled message should end with `Ref: google-ikoyi-ad`.
-3. In GA4 DebugView (or Tag Assistant's event view), verify one `generate_lead` event for the click. Check `page_path`, `area`, `button_location`, and `lead_type`; `property_slug` is included on a property detail route. Repeat with a `tel:` link and confirm `lead_type` is `phone`.
-4. Confirm the corresponding Google Ads conversion event is sent to `GOOGLE_ADS_ID/GOOGLE_ADS_CONV_LABEL` in Tag Assistant. In Google Ads, the conversion action should move to **Recording conversions** after a real conversion is received; status updates can take several hours and sometimes up to 24 hours.
-5. Navigate between two SPA routes and check that each route emits one `page_view` with its new `page_path`. Verify the click ID parameters (`gclid`, `gbraid`, `wbraid`) remain in the same session's attribution object after navigation.
+   With a URL such as `?gclid=test123&utm_source=google&utm_campaign=ikoyi-ad`, the object should contain those values. `gbraid`, `wbraid`, and all `utm_*` keys are captured the same way.
+3. Click a WhatsApp link and a `tel:` link. The console logs `[tracking] dataLayer.push` for `whatsapp_click` / `call_click` and `generate_lead`. In Tag Assistant, verify the corresponding event rows and confirm the Ads conversion tag fires once on `generate_lead`. WhatsApp text should be contextual and include a short ref such as `Ref: ikoyi-ad`.
+4. Navigate to another SPA route without reloading. Confirm one `virtual_page_view` event with the new `page_path` and `page_title`.
+5. In Google Ads, open **Goals → Conversions → Summary** and inspect the conversion action's status/diagnostics. After an eligible conversion reaches Google Ads, the status should show **Recording conversions**. Allow several hours (occasionally up to 24 hours) for status updates. Tag Assistant firing confirms the tag sent; it does not by itself guarantee Google Ads has processed a conversion.
+
+The repository does not contain a GA4 Measurement ID or the Ads conversion ID/label. The GTM container may already contain a GA4 Google tag, so inspect its existing tags before adding another. If you use `virtual_page_view` for GA4 page views, also disable any existing History Change / enhanced-measurement page-change tracking that sends duplicate `page_view` events. Supply the Ads ID and label before configuring the conversion tag.

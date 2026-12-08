@@ -28,7 +28,7 @@ const RouteCanonicalMetadata = () => {
 
     window.captureAdAttribution();
     window.trackPageView(pathname);
-  }, [pathname]);
+  }, [pathname, search]);
 
   return (
     <Helmet>
