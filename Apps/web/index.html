@@ -8,7 +8,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Shared Google Ads tag and conversion tracking (also used by static landing pages) -->
-    <script defer src="/contact-conversion.js"></script>
+    <script
+      defer
+      src="/contact-conversion.js"
+      data-google-tag-id="%VITE_GOOGLE_TAG_ID%"
+      data-legacy-google-tag-id="%VITE_GTM_CONTAINER_ID%"
+      data-google-ads-id="%GOOGLE_ADS_ID%"
+      data-google-ads-conv-label="%GOOGLE_ADS_CONV_LABEL%"
+      data-spa-router="true"
+    ></script>
 
     <!-- Preconnect hints for critical origins -->
     <link rel="preconnect" href="https://lrmljudwbzjawafuztwp.supabase.co" crossorigin />

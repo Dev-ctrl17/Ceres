@@ -3,7 +3,7 @@ import { company, getInternationalPhoneNumber } from '@/config/company.js';
 
 const WHATSAPP_SALES_NUMBER = company.phoneNumbers[0];
 const WHATSAPP_SUPPORT_NUMBER = company.phoneNumbers[1];
-const PRE_FILLED_MESSAGE = "Hello%20Luxury%20Properties,%20I'm%20interested%20in%20one%20of%20your%20properties.";
+const PRE_FILLED_MESSAGE = "Hello Luxury Properties, I'm interested in one of your properties.";
 const INSTAGRAM_URL = company.socialLinks.find(({ platform }) => platform === 'Instagram')?.url;
 
 const WhatsAppButton = () => {
@@ -39,9 +39,19 @@ const WhatsAppButton = () => {
 
   const handleOptionClick = (number) => {
     setIsPopupOpen(false);
-    window.gtag_report_conversion();
+    if (typeof window.trackLeadConversion === 'function') {
+      window.trackLeadConversion({ leadType: 'whatsapp', buttonLocation: 'sticky' });
+    } else {
+      console.error('[tracking] WhatsApp lead tracking is unavailable.');
+    }
+
+    const whatsappUrl = `https://wa.me/${getInternationalPhoneNumber(number).replace(/\D/g, '')}`;
+    const trackedUrl = typeof window.buildTrackedWhatsAppUrl === 'function'
+      ? window.buildTrackedWhatsAppUrl(whatsappUrl, PRE_FILLED_MESSAGE)
+      : `${whatsappUrl}?text=${encodeURIComponent(PRE_FILLED_MESSAGE)}`;
+
     window.open(
-      `https://wa.me/${getInternationalPhoneNumber(number).replace(/\D/g, '')}?text=${PRE_FILLED_MESSAGE}`,
+      trackedUrl,
       '_blank',
       'noopener,noreferrer'
     );

@@ -253,7 +253,10 @@ function sanitizeBuiltAssets(directory) {
     text = text.replaceAll('http://localhost:9999', 'http://127.0.0.1:9999');
     text = text.replaceAll('localhost', 'loopback');
     const normalizedPath = path.replaceAll('\\', '/');
-    if (/\.html$/i.test(path)) text = normalizeStaticMetadata(text, normalizedPath);
+    if (/\.html$/i.test(path)) {
+      text = normalizeStaticMetadata(text, normalizedPath);
+      text = injectTrackingConfiguration(text, normalizedPath);
+    }
     if (/\/dist\/blog\/[^/]+\/index\.html$/i.test(normalizedPath)) {
       const canonical = text.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1];
       if (canonical && !/<meta[^>]+property=["']og:url["']/i.test(text)) {
@@ -287,6 +290,35 @@ function sanitizeBuiltAssets(directory) {
     }
     if (text !== content.toString('utf8')) writeFileSync(path, text);
   }
+}
+
+function injectTrackingConfiguration(html, filePath) {
+  if (/\/blog\/amp\//i.test(filePath)) return html;
+
+  const attributes = {
+    'data-google-tag-id': process.env.VITE_GOOGLE_TAG_ID || process.env.VITE_GTM_CONTAINER_ID || '',
+    'data-google-ads-id': process.env.GOOGLE_ADS_ID || '',
+    'data-google-ads-conv-label': process.env.GOOGLE_ADS_CONV_LABEL || '',
+  };
+
+  const trackerPattern = /<script\b(?=[^>]*\bsrc=["']\/contact-conversion\.js(?:\?[^"']*)?["'])[^>]*>/gi;
+  const hasTracker = /<script\b(?=[^>]*\bsrc=["']\/contact-conversion\.js(?:\?[^"']*)?["'])[^>]*>/i.test(html);
+  if (!hasTracker && /<\/head>/i.test(html)) {
+    const trackingScript = '<script defer src="/contact-conversion.js"></script>\n';
+    html = html.replace(/<\/head>/i, `${trackingScript}</head>`);
+  }
+
+  return html.replace(
+    trackerPattern,
+    (tag) => Object.entries(attributes).reduce((updatedTag, [name, value]) => {
+      const safeValue = escapeAttribute(value);
+      const attributePattern = new RegExp(`\\s${name}=(["'])[^"']*\\1`, 'i');
+      if (attributePattern.test(updatedTag)) {
+        return updatedTag.replace(attributePattern, ` ${name}="${safeValue}"`);
+      }
+      return updatedTag.replace(/>$/, ` ${name}="${safeValue}">`);
+    }, tag),
+  );
 }
 
 function validateRenderedHtml(html, route, property = null) {
