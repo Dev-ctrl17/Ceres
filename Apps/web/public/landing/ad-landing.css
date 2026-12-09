@@ -141,6 +141,23 @@ a {
   padding: 44px 0;
 }
 
+.lead-form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 20px;
+}
+
+.lead-form-layout iframe {
+  width: 100%;
+  min-height: 1000px;
+  border: 0;
+}
+
+.lead-form-layout > .button {
+  justify-self: start;
+}
+
 .content-section h2 {
   margin: 0 0 12px;
   color: #0d233a;
@@ -320,6 +337,10 @@ a {
 
   .listing-grid,
   .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lead-form-layout {
     grid-template-columns: 1fr;
   }
 

@@ -4,7 +4,7 @@
 
   const attributionStorageKey = '_lpl_ad_attribution_v1';
   const attributionKeys = new Set(['gclid', 'gbraid', 'wbraid']);
-  const validButtonLocations = new Set(['hero', 'sticky', 'card', 'footer']);
+  const validButtonLocations = new Set(['hero', 'sticky', 'card', 'footer', 'form']);
   let hasWarnedAboutStorage = false;
 
   window.dataLayer = window.dataLayer || [];

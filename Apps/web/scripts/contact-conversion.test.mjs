@@ -140,6 +140,22 @@ test('preserves a page-specific WhatsApp reference and adds campaign attribution
   assert.match(text, /UTM source\/campaign: google-banana-island-search/i);
 });
 
+test('pushes exactly one WhatsApp click and lead event per activation', () => {
+  const harness = createTrackingHarness(
+    'https://example.test/landing/luxury-house-for-sale-ikoyi',
+    'Luxury Houses for Sale in Ikoyi',
+  );
+  const link = new MockElement('a', { href: 'https://wa.me/2349056201176' });
+
+  harness.click(link);
+  harness.click(link);
+
+  assert.deepEqual(
+    Array.from(harness.events(), (event) => event.event),
+    ['whatsapp_click', 'generate_lead', 'whatsapp_click', 'generate_lead'],
+  );
+});
+
 test('creates a contextual message and reference on pages without an area', () => {
   const harness = createTrackingHarness(
     'https://example.test/contact',
