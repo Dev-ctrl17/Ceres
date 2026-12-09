@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --max-old-space-size=4096 node_modules/vite/bin/vite.js",
     "build": "node scripts/export-media-migration-map.mjs && node scripts/generate-sitemap.mjs && node prerender.mjs && node scripts/validate-sitemap.mjs && node scripts/audit-internal-links.mjs && node scripts/validate-structured-data.mjs",
-    "test:tracking": "node --test scripts/contact-conversion.test.mjs",
+    "test:tracking": "node --test scripts/contact-conversion.test.mjs scripts/lead-form.test.mjs",
     "preview": "vite preview",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "seo:check": "node scripts/validate-sitemap.mjs && node scripts/audit-internal-links.mjs && node scripts/validate-structured-data.mjs",
