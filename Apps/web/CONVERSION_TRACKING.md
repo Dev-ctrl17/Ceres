@@ -2,7 +2,7 @@
 
 ## Build configuration
 
-Set `GTM_ID` in the deployment environment if the container changes. The default is `GTM-PSHPXNPQ`. The site installs this GTM container once and sends tracking data through `dataLayer`; it does not load `gtag.js` directly.
+Set `GTM_ID` in the deployment environment if the container changes. The default is `GTM-K8SWPNLJ`. In Vercel, `GTM_ID` must be `GTM-K8SWPNLJ` or unset. The site installs this GTM container once and sends tracking data through `dataLayer`; it does not load `gtag.js` directly.
 
 The app also pushes `virtual_page_view` after React Router navigation. Clicks on WhatsApp and telephone links push `whatsapp_click` or `call_click`, followed by one `generate_lead` event. Click IDs (`gclid`, `gbraid`, `wbraid`) and every landing-page `utm_*` parameter are retained in session storage and added to subsequent dataLayer events.
 
@@ -10,7 +10,7 @@ The five paid-search landing pages embed the Google Form directly; its iframe is
 
 ## Configure the GTM container
 
-1. In [Google Tag Manager](https://tagmanager.google.com/), open container `GTM-PSHPXNPQ`.
+1. In [Google Tag Manager](https://tagmanager.google.com/), open container `GTM-K8SWPNLJ`.
 2. Create Custom Event triggers:
    - Event name `whatsapp_click`, trigger name `CE - WhatsApp click`.
    - Event name `call_click`, trigger name `CE - Call click`.

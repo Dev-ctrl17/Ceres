@@ -5,7 +5,7 @@ import path from 'path'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const gtmId = env.GTM_ID || 'GTM-PSHPXNPQ'
+  const gtmId = env.GTM_ID || 'GTM-K8SWPNLJ'
   if (!/^GTM-[A-Z0-9]+$/.test(gtmId)) {
     throw new Error('GTM_ID must be a valid GTM container ID.')
   }

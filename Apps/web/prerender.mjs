@@ -269,7 +269,7 @@ function sanitizeBuiltAssets(directory, gtmId = null, leadFormAsset = null) {
   const resolvedGtmId = gtmId
     || process.env.GTM_ID
     || builtIndex.match(/googletagmanager\.com\/ns\.html\?id=(GTM-[A-Z0-9]+)/i)?.[1]
-    || 'GTM-PSHPXNPQ';
+    || 'GTM-K8SWPNLJ';
 
   for (const entry of readdirSync(directory)) {
     const path = resolve(directory, entry);
@@ -373,10 +373,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   output = output.replace(/<head\b[^>]*>/i, (tag) => `${tag}\n${loaderScript}`);
   output = output.replace(/<body\b[^>]*>/i, (tag) => `${tag}\n${noScript}`);
-  const loaderCount = [...output.matchAll(/googletagmanager\.com\/gtm\.js\?id=/gi)].length;
-  const noScriptCount = [...output.matchAll(/googletagmanager\.com\/ns\.html\?id=/gi)].length;
-  if (loaderCount !== 1 || noScriptCount !== 1) {
-    throw new Error(`Expected one GTM loader and noscript fallback in ${filePath}; found ${loaderCount} and ${noScriptCount}.`);
+  const loaderIds = [...output.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(([, script]) => script)
+    .filter((script) => /googletagmanager\.com\/gtm\.js\?id=/i.test(script))
+    .map((script) => script.match(/\(window,document,'script','dataLayer','(GTM-[A-Z0-9]+)'\)/i)?.[1]);
+  const noScriptIds = [...output.matchAll(/googletagmanager\.com\/ns\.html\?id=(GTM-[A-Z0-9]+)/gi)]
+    .map(([, id]) => id);
+  if (loaderIds.length !== 1 || noScriptIds.length !== 1
+    || loaderIds[0] !== gtmId || noScriptIds[0] !== gtmId) {
+    throw new Error(`Expected one GTM loader and noscript fallback using ${gtmId} in ${filePath}; found loader IDs [${loaderIds.join(', ')}] and noscript IDs [${noScriptIds.join(', ')}].`);
   }
   return output;
 }
