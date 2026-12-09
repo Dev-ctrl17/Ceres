@@ -123,6 +123,27 @@ test('captures landing attribution and pushes contextual WhatsApp and lead event
   )));
 });
 
+test('dispatches WhatsApp and form conversions through dataLayer without direct gtag calls', () => {
+  const harness = createTrackingHarness(
+    'https://example.test/landing/luxury-house-for-sale-ikoyi',
+    'Luxury Houses for Sale in Ikoyi',
+  );
+  const gtagCalls = [];
+  harness.window.gtag = (...args) => gtagCalls.push(args);
+  const link = new MockElement('a', { href: 'https://wa.me/2349056201176' });
+
+  harness.click(link);
+  harness.window.trackLeadConversion({ leadType: 'form' });
+
+  assert.deepEqual(gtagCalls, []);
+  assert.deepEqual(
+    Array.from(harness.events(), (event) => event.event),
+    ['whatsapp_click', 'generate_lead', 'generate_lead'],
+  );
+  assert.equal(harness.events()[2].lead_type, 'form');
+  assert.doesNotMatch(trackingScript, /\bgtag\b|AW-\d+/i);
+});
+
 test('preserves a page-specific WhatsApp reference and adds campaign attribution', () => {
   const harness = createTrackingHarness(
     'https://example.test/landing/banana-island-luxury-properties?utm_source=google&utm_campaign=banana-island-search',
