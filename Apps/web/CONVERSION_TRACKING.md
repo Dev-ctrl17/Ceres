@@ -2,7 +2,7 @@
 
 ## Build configuration
 
-Set `GTM_ID` in the deployment environment if the container changes. The default is `GTM-K8SWPNLJ`. In Vercel, `GTM_ID` must be `GTM-K8SWPNLJ` or unset. The site installs this GTM container once and sends tracking data through `dataLayer`; it does not load `gtag.js` directly.
+Set `GTM_ID` in the deployment environment if the container changes. The default is `GTM-K8SWPNLJ`. In Vercel, `GTM_ID` must be `GTM-K8SWPNLJ` or unset. The site installs this GTM container once and sends tracking data through `dataLayer`; analytics and Ads conversions are handled by GTM, with no direct `gtag.js` load or `gtag` conversion calls from the app.
 
 The app also pushes `virtual_page_view` after React Router navigation. Clicks on WhatsApp and telephone links push `whatsapp_click` or `call_click`, followed by one `generate_lead` event. Click IDs (`gclid`, `gbraid`, `wbraid`) and every landing-page `utm_*` parameter are retained in session storage and added to subsequent dataLayer events.
 
