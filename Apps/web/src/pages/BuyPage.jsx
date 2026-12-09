@@ -5,12 +5,13 @@ import Footer from '@/components/Footer.jsx';
 import PropertyCard from '@/components/PropertyCard.jsx';
 import ContactForm from '@/components/ContactForm.jsx';
 import { useProperties } from '@/hooks/useProperties.js';
+import { LISTING_TYPES } from '@/lib/listingTypes.js';
 import { Calculator, Home, FileText, CheckCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { usePageBackgrounds } from '@/hooks/usePageBackgrounds';
 
 const BuyPage = () => {
-  const { properties, loading } = useProperties({ status: 'Available', purpose: 'Buy' });
+  const { properties, loading } = useProperties({ status: 'Available', listingType: LISTING_TYPES.SALE });
   const { getBackground } = usePageBackgrounds();
 
   const buyingSteps = [

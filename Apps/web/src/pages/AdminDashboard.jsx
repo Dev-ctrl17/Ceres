@@ -14,6 +14,11 @@ import { isSupportedPropertyImage } from "@/lib/propertyImageProcessing.js";
 import { toCdnUrl } from "@/lib/imageUrl.js";
 import { PROPERTY_CARD_COLUMNS } from "@/lib/propertyFields.js";
 import {
+  LISTING_TYPES,
+  LISTING_TYPE_OPTIONS,
+  normalizeListingType,
+} from "@/lib/listingTypes.js";
+import {
   Package,
   Users,
   Star,
@@ -247,7 +252,7 @@ const SubmissionsManager = () => {
         location: submission.location,
         address: submission.location,
         property_type: submission.property_type,
-        purpose: "Buy",
+        purpose: normalizeListingType(submission.purpose),
         status: "Available",
         images,
         image_url: images[0] || "",
@@ -508,7 +513,7 @@ const PropertiesManager = () => {
       area: property.area_sqft || property.area,
       description: property.description,
       type: property.property_type || property.type,
-      purpose: property.purpose || "Buy",
+      purpose: normalizeListingType(property.purpose),
       status: property.status,
     });
     // Populate existing images — prefer the full images array, fall back to image_url
@@ -669,7 +674,7 @@ const PropertiesManager = () => {
         bathrooms: parseInt(data.bathrooms),
         area_sqft: data.area,
         property_type: data.type,
-        purpose: data.purpose || "Buy",
+        purpose: normalizeListingType(data.purpose),
         status: data.status || "Available",
         // Store the first image as the primary image_url
         image_url: allImages[0] || "",
@@ -791,14 +796,17 @@ const PropertiesManager = () => {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Purpose *</label>
-                <Controller name="purpose" control={control} defaultValue="Buy" render={({ field }) => (
+                <Controller name="purpose" control={control} defaultValue="" rules={{ required: true }} render={({ field }) => (
                   <Select onValueChange={field.onChange} value={field.value}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select purpose" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Buy">Buy</SelectItem>
-                      <SelectItem value="Rent">Rent</SelectItem>
+                      {LISTING_TYPE_OPTIONS
+                        .filter(({ value }) => value !== LISTING_TYPES.ALL)
+                        .map(({ value, label }) => (
+                          <SelectItem key={value} value={value}>{label}</SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 )} />

@@ -9,11 +9,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { LISTING_TYPE_OPTIONS } from "@/lib/listingTypes.js";
 
 const PropertyFilter = ({ filters, setFilters, onSearch }) => {
   return (
     <div className="bg-card rounded-xl xs:rounded-xl sm:rounded-2xl shadow-lg p-4 xs:p-4 sm:p-5 md:p-6">
-      <div className="grid grid-cols-1 xs:grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 xs:gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 xs:grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 xs:gap-3 sm:gap-4">
         <Input
           placeholder="Location"
           value={filters.location || ""}
@@ -23,7 +24,21 @@ const PropertyFilter = ({ filters, setFilters, onSearch }) => {
         />
 
         <Select
-          value={filters.propertyType || ""}
+          value={filters.listingType || "all"}
+          onValueChange={(value) => setFilters({ ...filters, listingType: value })}
+        >
+          <SelectTrigger aria-label="Listing type">
+            <SelectValue placeholder="Listing type" />
+          </SelectTrigger>
+          <SelectContent>
+            {LISTING_TYPE_OPTIONS.map((type) => (
+              <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={filters.propertyType || "all"}
           onValueChange={(value) =>
             setFilters({ ...filters, propertyType: value })
           }
@@ -44,6 +59,44 @@ const PropertyFilter = ({ filters, setFilters, onSearch }) => {
           </SelectContent>
         </Select>
 
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            type="number"
+            min="0"
+            placeholder="Min price"
+            aria-label="Minimum price"
+            value={filters.minPrice || ""}
+            onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
+          />
+          <Input
+            type="number"
+            min="0"
+            placeholder="Max price"
+            aria-label="Maximum price"
+            value={filters.maxPrice || ""}
+            onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            type="number"
+            min="0"
+            placeholder="Min sqm"
+            aria-label="Minimum area in square metres"
+            value={filters.minArea || ""}
+            onChange={(e) => setFilters({ ...filters, minArea: e.target.value })}
+          />
+          <Input
+            type="number"
+            min="0"
+            placeholder="Max sqm"
+            aria-label="Maximum area in square metres"
+            value={filters.maxArea || ""}
+            onChange={(e) => setFilters({ ...filters, maxArea: e.target.value })}
+          />
+        </div>
+
         <Select
           value={filters.bedrooms || ""}
           onValueChange={(value) => setFilters({ ...filters, bedrooms: value })}
@@ -62,7 +115,7 @@ const PropertyFilter = ({ filters, setFilters, onSearch }) => {
         </Select>
 
         <Select
-          value={filters.status || ""}
+          value={filters.status || "all"}
           onValueChange={(value) => setFilters({ ...filters, status: value })}
         >
           <SelectTrigger aria-label="Status">

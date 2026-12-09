@@ -8,6 +8,7 @@ import { getPropertyRouteSegment } from "@/lib/slug.js";
 import { getPropertyArea, getPropertyListingName } from "@/lib/propertySeo.js";
 import { toCdnUrl } from "@/lib/imageUrl.js";
 import { filterKnownMissingMedia } from "@/lib/missingMedia.js";
+import { getListingTypeLabel, normalizeListingType } from "@/lib/listingTypes.js";
 const LOCAL_PLACEHOLDER_IMAGE = "/property-image-placeholder.svg";
 
 const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
@@ -33,6 +34,7 @@ const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
   const area = getPropertyArea(property.address || property.location, property.city || property.location);
   const listingName = getPropertyListingName(property);
   const routeSegment = getPropertyRouteSegment(property);
+  const listingType = normalizeListingType(property.purpose);
   const hasBedrooms = Number(property.bedrooms) > 0;
   const hasBathrooms = Number(property.bathrooms) > 0;
 
@@ -65,6 +67,7 @@ const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
 
   const card = (
       <Card
+        data-listing-type={listingType}
         className={`group overflow-hidden transition-all duration-300 ${
           featured
             ? "shadow-lg hover:shadow-xl hover:-translate-y-1"
@@ -95,11 +98,9 @@ const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
               Featured
             </Badge>
           )}
-          {property.status && (
-            <Badge variant="secondary" className="absolute bottom-3 left-3">
-              {property.status}
-            </Badge>
-          )}
+          <Badge variant="secondary" className="absolute bottom-3 left-3">
+            {getListingTypeLabel(property.purpose)}
+          </Badge>
         </div>
         <CardContent className="p-5">
           <div className="mb-3">

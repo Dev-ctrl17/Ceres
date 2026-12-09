@@ -8,6 +8,7 @@ import puppeteer from 'puppeteer-core';
 import { getAllRoutes } from './scripts/getRoutes.js';
 import { buildImageUrl, buildSeoDescription, buildSeoTitle, getCanonicalUrl } from './src/lib/siteConfig.js';
 import { buildPropertySeo } from './src/lib/propertySeo.js';
+import { normalizeListingType } from './src/lib/listingTypes.js';
 import { generateOrganizationSchema } from './src/lib/structuredData.js';
 import { blogPostsData } from './src/data/blogPosts.js';
 
@@ -32,7 +33,8 @@ function getAttribute(tag, name) {
 function getMetaContent(html, attribute, name) {
   const tag = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .map(([match]) => match)
-    .find((match) => new RegExp(`\\b${attribute}\\s*=["']${name}["']`, 'i').test(match));
+    .filter((match) => new RegExp(`\\b${attribute}\\s*=["']${name}["']`, 'i').test(match))
+    .at(-1);
   return tag ? decodeHtmlEntities(getAttribute(tag, 'content')) : '';
 }
 
@@ -398,8 +400,8 @@ function validateRenderedHtml(html, route, property = null) {
   }
 
   if (isPropertyDetailRoute(route)) {
-    if (description.length < 140 || description.length > 160) {
-      throw new Error(`Listing description must be 140-160 characters in ${route}: ${description.length}`);
+    if (description.length < 120 || description.length > 155) {
+      throw new Error(`Listing description must be 120-155 characters in ${route}: ${description.length}`);
     }
     if (!/data-listing-ready=["']true["']/.test(html)) {
       throw new Error(`Listing data is missing from prerendered HTML for ${route}`);
@@ -428,6 +430,20 @@ function validateRenderedHtml(html, route, property = null) {
     if (!property.property_type || !body.includes(String(property.property_type).toLocaleLowerCase())) {
       throw new Error(`Listing key facts are missing from rendered HTML for ${route}`);
     }
+    if (Number(property.bedrooms) > 0) {
+      if (!body.includes(`${property.bedrooms} bedrooms`)) {
+        throw new Error(`Listing bedroom count is missing from rendered HTML for ${route}`);
+      }
+    } else if (!body.includes('bedrooms not specified')) {
+      throw new Error(`Missing bedroom data is not disclosed in rendered HTML for ${route}`);
+    }
+    const imageAltTags = [...html.matchAll(/<img\b[^>]*>/gi)].map(([tag]) => getAttribute(tag, 'alt').trim());
+    if (!imageAltTags.some((alt) => alt && alt.toLocaleLowerCase() !== 'property image')) {
+      throw new Error(`Property image alt text is missing from rendered HTML for ${route}`);
+    }
+    if (!String(property.description || '').trim() || !/data-listing-description=["']true["']/.test(html)) {
+      throw new Error(`Listing description content is missing from rendered HTML for ${route}`);
+    }
     const jsonLdValues = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)]
       .flatMap(([, json]) => {
         try {
@@ -448,11 +464,12 @@ function validateRenderedHtml(html, route, property = null) {
       || !/^https:\/\/schema\.org\/(?:InStock|LimitedAvailability|SoldOut|OutOfStock)$/.test(availability || '')) {
       throw new Error(`RealEstateListing JSON-LD has incomplete or invalid listing data for ${route}`);
     }
-  } else if (title.length > 60) {
-    console.warn(`[seo-guard] Title exceeds 60 characters in ${route}: ${title.length}`);
   }
-  if (!isPropertyDetailRoute(route) && (description.length < 70 || description.length > 160)) {
-    console.warn(`[seo-guard] Description should be 70-160 characters in ${route}: ${description.length}`);
+  if (title.length > 60) {
+    throw new Error(`[seo-guard] Title exceeds 60 characters in ${route}: ${title.length}`);
+  }
+  if (description.length < 120 || description.length > 155) {
+    throw new Error(`[seo-guard] Description must be 120-155 characters in ${route}: ${description.length}`);
   }
 
   if (!route.startsWith('/blog/')) {
@@ -464,6 +481,18 @@ function validateRenderedHtml(html, route, property = null) {
 
   if (!/<a\s+[^>]*href=["'][^"']+["']/i.test(html)) {
     throw new Error(`No crawlable anchor links found for ${route}`);
+  }
+}
+
+function validateListingFilterHtml(html, route, listingType) {
+  const renderedTypes = [...html.matchAll(/\bdata-listing-type=["']([^"']+)["']/gi)]
+    .map(([, value]) => value);
+  const unexpectedTypes = renderedTypes.filter((value) => value !== listingType);
+  if (unexpectedTypes.length) {
+    throw new Error(`Listing filter ${listingType} rendered other categories (${unexpectedTypes.join(', ')}) in ${route}`);
+  }
+  if (listingType === 'lease' && renderedTypes.length === 0 && !/No lease properties available right now/i.test(getVisibleText(html))) {
+    throw new Error(`Empty lease result does not show its explicit empty state in ${route}`);
   }
 }
 
@@ -535,7 +564,19 @@ if (missingListingData.length) {
   preview.kill('SIGTERM');
   throw new Error(`[prerender] Cannot emit listing SEO without complete listing data:\n- ${missingListingData.join('\n- ')}`);
 }
-console.log(`[prerender] Prerendering ${routes.length} routes...\n`);
+const listingFilterRoutes = ['sale', 'rent', 'lease'].flatMap((type) => {
+  const count = propertyRecords.filter((property) => (
+    normalizeListingType(property.purpose) === type
+  )).length;
+  const pageCount = Math.max(1, Math.ceil(count / 24));
+  return Array.from({ length: pageCount }, (_, index) => {
+    const page = index + 1;
+    const pathname = page === 1 ? '/properties' : `/properties/page/${page}`;
+    return `${pathname}?type=${type}`;
+  });
+});
+console.log(`[prerender] Prerendering ${routes.length} routes and ${listingFilterRoutes.length} category-filtered snapshots...\n`);
+const prerenderRoutes = [...routes, ...listingFilterRoutes];
 
 async function resolveBrowserLaunchConfig() {
   const isLocal = process.env.IS_LOCAL === 'true' || process.platform === 'win32' || process.platform === 'darwin';
@@ -600,14 +641,54 @@ let successCount = 0;
 let failCount = 0;
 const renderedTitles = new Map();
 
-for (const route of routes) {
+for (const route of prerenderRoutes) {
   const isDynamicPropertyRoute = isPropertyDetailRoute(route);
+  const listingFilterMatch = route.match(/^(\/properties(?:\/page\/\d+)?)\?type=(sale|rent|lease)$/);
+  const listingFilterType = listingFilterMatch?.[2] || null;
+  const listingFilterPage = listingFilterMatch?.[1] || null;
   const expectedCanonical = route.startsWith('/investment-brief/')
     ? null
-    : getCanonicalUrl(route);
+    : getCanonicalUrl(listingFilterPage || route);
   const page = await browser.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
+  const pendingRequests = new Map();
+  const failedRequests = [];
+  const supabaseResponses = [];
   page.on('pageerror', (error) => pageErrors.push(error));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('request', (request) => {
+    try {
+      const url = new URL(request.url());
+      pendingRequests.set(request, `${url.origin}${url.pathname}`);
+    } catch {
+      pendingRequests.set(request, '(unparseable request URL)');
+    }
+  });
+  page.on('requestfinished', (request) => pendingRequests.delete(request));
+  page.on('requestfailed', (request) => {
+    let url = '(unparseable request URL)';
+    try {
+      const parsedUrl = new URL(request.url());
+      url = `${parsedUrl.origin}${parsedUrl.pathname}`;
+    } catch {
+      // Keep the sanitized fallback URL.
+    }
+    failedRequests.push({ url, error: request.failure()?.errorText || 'request failed' });
+    pendingRequests.delete(request);
+  });
+  page.on('response', (response) => {
+    try {
+      const url = new URL(response.url());
+      if (/supabase\./i.test(url.hostname)) {
+        supabaseResponses.push({ url: `${url.origin}${url.pathname}`, status: response.status() });
+      }
+    } catch {
+      // Ignore non-URL browser responses.
+    }
+  });
   try {
     await page.evaluateOnNewDocument(() => {
       window.__PRERENDERING__ = true;
@@ -627,7 +708,7 @@ for (const route of routes) {
       (canonicalUrl, propertyRoute) => document.querySelector('h1')
         && document.title.trim()
         && document.querySelector('meta[name="description"]')?.content.trim()
-        && (!canonicalUrl || document.querySelector('link[rel="canonical"]')?.href === canonicalUrl)
+        && (!canonicalUrl || [...document.querySelectorAll('link[rel="canonical"]')].some((canonical) => canonical.href === canonicalUrl))
         && (!propertyRoute || document.querySelector('[data-listing-ready="true"]'))
         && !document.querySelector('[data-prerender-ready="false"]'),
       { timeout: isDynamicPropertyRoute ? 30000 : 20000 },
@@ -638,11 +719,19 @@ for (const route of routes) {
       throw new Error(`Uncaught browser error on ${route}: ${pageErrors.map((error) => error.message).join('; ')}`);
     }
     // Get the rendered HTML
-    const html = await page.content();
+    const outPath = listingFilterType
+      ? listingFilterPage === '/properties'
+        ? resolve(__dirname, `dist/property-search/${listingFilterType}/index.html`)
+        : resolve(__dirname, `dist/property-search/${listingFilterType}${listingFilterPage.slice('/properties'.length)}/index.html`)
+      : route === '/'
+        ? resolve(__dirname, 'dist/index.html')
+        : resolve(__dirname, `dist${route}/index.html`);
+    const html = normalizeStaticMetadata(await page.content(), outPath.replaceAll('\\', '/'));
     const property = isDynamicPropertyRoute
       ? propertyRecordsBySlug.get(decodeURIComponent(route.slice('/properties/'.length)))
       : null;
     validateRenderedHtml(html, route, property);
+    if (listingFilterType) validateListingFilterHtml(html, route, listingFilterType);
     if (isDynamicPropertyRoute || /^\/blog\/[^/]+\/?$/.test(route)) {
       const title = decodeHtmlEntities(
         [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)][0]?.[1]?.replace(/<[^>]+>/g, '').trim() || ''
@@ -653,15 +742,37 @@ for (const route of routes) {
     }
 
     // Write the HTML to the appropriate output path
-    const outPath = route === '/'
-      ? resolve(__dirname, 'dist/index.html')
-      : resolve(__dirname, `dist${route}/index.html`);
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, html);
     console.log(`  ✅ ${route}`);
     successCount++;
   } catch (e) {
     console.error(`  ❌ ${route}: ${e.message}`);
+    if (isDynamicPropertyRoute) {
+      const slug = decodeURIComponent(route.slice('/properties/'.length));
+      const pageState = await page.evaluate((propertySlug) => ({
+        title: document.title,
+        h1Present: Boolean(document.querySelector('h1')),
+        descriptionPresent: Boolean(document.querySelector('meta[name="description"]')?.content.trim()),
+        canonical: document.querySelector('link[rel="canonical"]')?.href || '',
+        injectedPropertyCount: Array.isArray(window.__PRERENDER_PROPERTIES__)
+          ? window.__PRERENDER_PROPERTIES__.length
+          : null,
+        injectedPropertyFound: Array.isArray(window.__PRERENDER_PROPERTIES__)
+          && window.__PRERENDER_PROPERTIES__.some((property) => property.slug === propertySlug),
+        listingReady: Boolean(document.querySelector('[data-listing-ready="true"]')),
+        prerenderReadyValue: document.querySelector('[data-prerender-ready]')?.getAttribute('data-prerender-ready') || null,
+      }), slug).catch((error) => ({ stateError: error.message }));
+      console.error(`[prerender:property-debug] ${route}: ${JSON.stringify({
+        nodePropertyLoaded: propertyRecordsBySlug.has(slug),
+        pendingRequests: [...pendingRequests.values()],
+        failedRequests,
+        consoleErrors,
+        pageErrors: pageErrors.map((error) => error.message),
+        supabaseResponses,
+        pageState,
+      })}`);
+    }
     failCount++;
   } finally {
     await page.close();

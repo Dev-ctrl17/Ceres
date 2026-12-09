@@ -28,7 +28,11 @@ function decodeHtmlEntities(value) {
 
 function resolveOutputPath(pathname, rewrites) {
   const normalizedPath = decodeURIComponent(pathname).replace(/\\/g, '/');
-  const rewrite = rewrites.find((item) => item.source === normalizedPath && !item.source.includes(':'));
+  const rewrite = rewrites.find((item) => (
+    item.source === normalizedPath
+    && !item.source.includes(':')
+    && !item.has?.length
+  ));
   const rewrittenPath = rewrite?.destination?.split('?')[0] || normalizedPath;
   const relativePath = rewrittenPath.replace(/^\/+/, '');
   const candidates = [

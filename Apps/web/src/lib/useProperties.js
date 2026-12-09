@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { propertiesApi } from '../lib/supabaseService';
+import { LISTING_TYPES, matchesListingType, normalizeListingType } from './listingTypes.js';
 
 export const useProperties = (filters = {}) => {
   const [properties, setProperties] = useState([]);
@@ -17,7 +18,9 @@ export const useProperties = (filters = {}) => {
         const { data, error: fetchError } = await propertiesApi.getAll(filters);
         
         if (fetchError) throw fetchError;
-        setProperties(data || []);
+        const requestedType = filters.listingType ?? filters.purpose ?? LISTING_TYPES.ALL;
+        const listingType = normalizeListingType(requestedType);
+        setProperties((data || []).filter((property) => matchesListingType(property.purpose, listingType)));
       } catch (err) {
         setError(err.message);
       } finally {

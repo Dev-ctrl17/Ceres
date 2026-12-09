@@ -17,5 +17,7 @@ export const PROPERTY_CARD_COLUMNS = [
   'is_verified',
   'is_featured',
   'purpose',
+  'area_sqm',
+  'area_sqft',
   'created_at',
 ].join(',');

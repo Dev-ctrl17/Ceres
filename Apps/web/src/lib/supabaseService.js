@@ -4,6 +4,7 @@ import { resolveMediaUrl } from './mediaUrls.js';
 import { getCloudinaryImageUrl } from './cloudinaryUrls.js';
 import { PROPERTY_CARD_COLUMNS } from './propertyFields.js';
 import { uploadToCloudinary } from './cloudinaryUpload.js';
+import { buildListingTypeQueryFilter, normalizeListingType } from './listingTypes.js';
 export { normalizeSupabaseStoragePath } from './supabaseStoragePath.js';
 
 // ============================================================
@@ -325,8 +326,10 @@ function parseFilterString(filterString) {
       query = query.lte('price', filters.maxPrice);
     }
 
-    if (filters.purpose) {
-      query = query.eq('purpose', filters.purpose);
+    if (filters.listingType || filters.purpose) {
+      const listingType = normalizeListingType(filters.listingType || filters.purpose);
+      const queryFilter = buildListingTypeQueryFilter(listingType);
+      if (queryFilter) query = query.or(queryFilter);
     }
 
     return query.order('created_at', { ascending: false });

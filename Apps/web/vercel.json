@@ -2,6 +2,12 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/properties", "has": [{ "type": "query", "key": "type", "value": "sale" }], "destination": "/property-search/sale/index.html" },
+    { "source": "/properties", "has": [{ "type": "query", "key": "type", "value": "rent" }], "destination": "/property-search/rent/index.html" },
+    { "source": "/properties", "has": [{ "type": "query", "key": "type", "value": "lease" }], "destination": "/property-search/lease/index.html" },
+    { "source": "/properties/page/:page", "has": [{ "type": "query", "key": "type", "value": "sale" }], "destination": "/property-search/sale/page/:page/index.html" },
+    { "source": "/properties/page/:page", "has": [{ "type": "query", "key": "type", "value": "rent" }], "destination": "/property-search/rent/page/:page/index.html" },
+    { "source": "/properties/page/:page", "has": [{ "type": "query", "key": "type", "value": "lease" }], "destination": "/property-search/lease/page/:page/index.html" },
     { "source": "/landing/shortlet-apartments-lagos", "destination": "/landing/shortlet-apartment-lagos.html" },
     { "source": "/landing/houses-for-sale-lekki", "destination": "/landing/house-for-sale-lekki.html" },
     { "source": "/sitemap.xml", "destination": "/sitemap.xml" },

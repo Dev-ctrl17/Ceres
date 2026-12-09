@@ -5,10 +5,11 @@ import Footer from '@/components/Footer.jsx';
 import PropertyCard from '@/components/PropertyCard.jsx';
 import { useProperties } from '@/hooks/useProperties.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { LISTING_TYPES } from '@/lib/listingTypes.js';
 
 const RentPage = () => {
   const [activeTab, setActiveTab] = useState('all');
-  const { properties, loading } = useProperties({ status: 'Available', purpose: 'Rent' });
+  const { properties, loading } = useProperties({ status: 'Available', listingType: LISTING_TYPES.RENT });
 
   const filterByType = (type) => {
     if (type === 'all') return properties;
@@ -90,9 +91,9 @@ const RentPage = () => {
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {filterByType('all').map((property) => (
+                    {filterByType('all').length ? filterByType('all').map((property) => (
                       <PropertyCard key={property.id} property={property} className="property-card" />
-                    ))}
+                    )) : <p>No rent properties available right now.</p>}
                   </div>
                 )}
               </TabsContent>

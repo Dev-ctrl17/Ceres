@@ -19,6 +19,7 @@ import { isUUID, isUsablePropertySlug } from '@/lib/slug.js';
 import { getCanonicalUrl } from '@/lib/siteConfig.js';
 import { buildPropertySeo } from '@/lib/propertySeo.js';
 import { PROPERTY_CARD_COLUMNS, PUBLIC_PROPERTY_STATUS } from '@/lib/propertyFields.js';
+import { getListingTypeLabel, normalizeListingType } from '@/lib/listingTypes.js';
 import { toCdnUrl } from '@/lib/imageUrl.js';
 import { resolveMediaUrl, rewriteMediaContent } from '@/lib/mediaUrls.js';
 import { getCloudinaryVideoUrl, getCloudinaryVideoPosterUrl } from '@/lib/cloudinaryUrls.js';
@@ -304,6 +305,7 @@ const PropertyDetailsPage = () => {
   const propertyTitle = String(property.title || propertySeo.listingName || 'Luxury Property').trim();
   const pageTitle = propertySeo.title;
   const location = propertySeo.area || property.location || property.city || property.state || '';
+  const listingType = normalizeListingType(property.purpose);
 
   const propertyAmenities = property.amenities
     ? (Array.isArray(property.amenities)
@@ -403,7 +405,7 @@ const PropertyDetailsPage = () => {
 
       <Header />
 
-      <main className="py-12" data-prerender-ready="true" data-listing-ready="true">
+      <main className="py-12" data-prerender-ready="true" data-listing-ready="true" data-listing-type={listingType}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
             <div className="lg:col-span-2">
@@ -451,9 +453,12 @@ const PropertyDetailsPage = () => {
 
                 <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
                   <p className="text-4xl font-bold text-primary">{publishedPrice || 'Price on request'}</p>
-                  {property.property_type && (
-                    <Badge variant="outline" className="text-base px-4 py-2">{property.property_type}</Badge>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="secondary">{getListingTypeLabel(property.purpose)}</Badge>
+                    {property.property_type && (
+                      <Badge variant="outline" className="text-base px-4 py-2">{property.property_type}</Badge>
+                    )}
+                  </div>
                 </div>
 
                 <p className="mb-6 text-muted-foreground leading-relaxed">{amenityAnswer}</p>
@@ -465,27 +470,27 @@ const PropertyDetailsPage = () => {
                   </Link>
                 </div>
 
-                {(Number(property.bedrooms) > 0 || Number(property.bathrooms) > 0) && (
-                  <div className="flex items-center space-x-6 text-muted-foreground mb-8">
-                    {Number(property.bedrooms) > 0 && (
-                      <div className="flex items-center">
-                        <Bed className="w-5 h-5 mr-2" />
-                        <span>{property.bedrooms} Bedrooms</span>
-                      </div>
-                    )}
-                    {Number(property.bathrooms) > 0 && (
-                      <div className="flex items-center">
-                        <Bath className="w-5 h-5 mr-2" />
-                        <span>{property.bathrooms} Bathrooms</span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <div className="flex items-center space-x-6 text-muted-foreground mb-8">
+                  {Number(property.bedrooms) > 0 ? (
+                    <div className="flex items-center">
+                      <Bed className="w-5 h-5 mr-2" />
+                      <span>{property.bedrooms} Bedrooms</span>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Bedrooms not specified</p>
+                  )}
+                  {Number(property.bathrooms) > 0 && (
+                    <div className="flex items-center">
+                      <Bath className="w-5 h-5 mr-2" />
+                      <span>{property.bathrooms} Bathrooms</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {property.description && (
                 descriptionSections.structured ? (
-                  <section className="mb-10 space-y-6" aria-labelledby="property-overview-heading">
+                  <section className="mb-10 space-y-6" aria-labelledby="property-overview-heading" data-listing-description="true">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary mb-3">
                         Private Residence Brief
@@ -577,7 +582,7 @@ const PropertyDetailsPage = () => {
                     )}
                   </section>
                 ) : (
-                  <div className="mb-8">
+                  <div className="mb-8" data-listing-description="true">
                     <h2 className="text-2xl font-bold mb-4">Description</h2>
                     <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{property.description}</p>
                   </div>
