@@ -136,18 +136,7 @@ export default {
 ```
 
 #### C. Defer Non-Critical Scripts
-```html
-<!-- Move GTM to end of body or use custom loading -->
-<script>
-  // Load GTM after page is interactive
-  window.addEventListener('load', () => {
-    const script = document.createElement('script');
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=G-0E4JGVMVLV';
-    script.async = true;
-    document.body.appendChild(script);
-  });
-</script>
-```
+Google analytics and advertising tags are managed through the single Google Tag Manager loader in `index.html`. Do not add a separate `gtag.js` loader; configure analytics and advertising tags in the GTM container.
 
 ## 4. Reduce Unused CSS (Est. savings: 13 KiB)
 

@@ -5,7 +5,7 @@ import path from 'path'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const gtmId = env.GTM_ID || 'GTM-KGX5K88P'
+  const gtmId = env.GTM_ID || 'GTM-PSHPXNPQ'
   if (!/^GTM-[A-Z0-9]+$/.test(gtmId)) {
     throw new Error('GTM_ID must be a valid GTM container ID.')
   }
@@ -43,6 +43,10 @@ export default defineConfig(({ mode }) => {
       // HTML/CSS asset pipeline to function correctly. Setting it to false
       // breaks the build with "No matching HTML proxy module found".
       rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          landingLeadForm: path.resolve(__dirname, 'src/landingLeadForm.jsx'),
+        },
         output: {
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],

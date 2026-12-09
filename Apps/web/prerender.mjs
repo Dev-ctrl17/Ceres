@@ -253,20 +253,28 @@ function normalizeStaticMetadata(html, filePath) {
   return output;
 }
 
-function sanitizeBuiltAssets(directory, gtmId = null) {
+function sanitizeBuiltAssets(directory, gtmId = null, leadFormAsset = null) {
   const indexPath = resolve(directory, 'index.html');
   const builtIndex = !gtmId && existsSync(indexPath)
     ? readFileSync(indexPath, 'utf8')
     : '';
+  if (!leadFormAsset) {
+    const assetDirectory = resolve(directory, 'assets');
+    leadFormAsset = readdirSync(assetDirectory)
+      .find((entry) => /^landingLeadForm-[\w-]+\.js$/i.test(entry));
+    if (!leadFormAsset) {
+      throw new Error(`[prerender] Could not find the landing LeadForm bundle in ${assetDirectory}`);
+    }
+  }
   const resolvedGtmId = gtmId
     || process.env.GTM_ID
     || builtIndex.match(/googletagmanager\.com\/ns\.html\?id=(GTM-[A-Z0-9]+)/i)?.[1]
-    || 'GTM-KGX5K88P';
+    || 'GTM-PSHPXNPQ';
 
   for (const entry of readdirSync(directory)) {
     const path = resolve(directory, entry);
     if (statSync(path).isDirectory()) {
-      sanitizeBuiltAssets(path, resolvedGtmId);
+      sanitizeBuiltAssets(path, resolvedGtmId, leadFormAsset);
       continue;
     }
     const content = readFileSync(path);
@@ -279,6 +287,7 @@ function sanitizeBuiltAssets(directory, gtmId = null) {
       text = injectOrganizationSchema(text);
       text = injectGoogleTagManager(text, normalizedPath, resolvedGtmId);
       text = injectTrackingConfiguration(text, normalizedPath);
+      text = injectLeadFormBundle(text, normalizedPath, leadFormAsset);
     }
     if (/\/dist\/blog\/[^/]+\/index\.html$/i.test(normalizedPath)) {
       const canonical = text.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1];
@@ -315,6 +324,24 @@ function sanitizeBuiltAssets(directory, gtmId = null) {
   }
 }
 
+function injectLeadFormBundle(html, filePath, assetName) {
+  const targetPages = [
+    'luxury-house-for-sale-ikoyi.html',
+    'banana-island-luxury-properties.html',
+    'apartment-for-sale-victoria-island.html',
+    'house-for-sale-lekki.html',
+    'buy-luxury-property-lekki.html',
+  ];
+  if (!targetPages.some((page) => filePath.endsWith(`/landing/${page}`))) return html;
+  const scriptPattern = /<script\b(?=[^>]*\bsrc=["'][^"']*landingLeadForm-[\w-]+\.js["'])[^>]*><\/script>/gi;
+  const script = `<script type="module" src="/assets/${assetName}"></script>`;
+  const output = html.replace(scriptPattern, '');
+  if (!/<\/body>/i.test(output)) {
+    throw new Error(`[prerender] Cannot inject LeadForm bundle into ${filePath}: missing closing body tag`);
+  }
+  return output.replace(/<\/body>/i, `${script}\n</body>`);
+}
+
 function injectOrganizationSchema(html) {
   if (!/<head\b/i.test(html) || /"@type"\s*:\s*"Organization"/i.test(html)) return html;
   const schema = JSON.stringify(generateOrganizationSchema());
@@ -345,7 +372,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     .replace(/<noscript\b[^>]*>[\s\S]*?googletagmanager\.com\/ns\.html[\s\S]*?<\/noscript>/gi, '');
 
   output = output.replace(/<head\b[^>]*>/i, (tag) => `${tag}\n${loaderScript}`);
-  return output.replace(/<body\b[^>]*>/i, (tag) => `${tag}\n${noScript}`);
+  output = output.replace(/<body\b[^>]*>/i, (tag) => `${tag}\n${noScript}`);
+  const loaderCount = [...output.matchAll(/googletagmanager\.com\/gtm\.js\?id=/gi)].length;
+  const noScriptCount = [...output.matchAll(/googletagmanager\.com\/ns\.html\?id=/gi)].length;
+  if (loaderCount !== 1 || noScriptCount !== 1) {
+    throw new Error(`Expected one GTM loader and noscript fallback in ${filePath}; found ${loaderCount} and ${noScriptCount}.`);
+  }
+  return output;
 }
 
 function injectTrackingConfiguration(html, filePath) {
