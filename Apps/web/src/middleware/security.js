@@ -66,6 +66,7 @@ export const cspDirectives = {
     "https://www.googleadservices.com",
     "https://doubleclick.net",
     "https://*.doubleclick.net",
+    "https://docs.google.com",
     "https://www.google.com",
     "https://www.youtube.com",
     "https://player.vimeo.com",
