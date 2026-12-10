@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import supabase from '@/lib/supabaseClient';
 import { sendLeadNotification } from '@/services/formspreeService';
 import { usePageBackgrounds } from '@/hooks/usePageBackgrounds';
+import { reportGoogleAdsConversion } from '@/lib/googleAds';
 
 const EPANPage = () => {
   const { getBackground } = usePageBackgrounds();
@@ -47,6 +48,7 @@ const EPANPage = () => {
         console.error('Partner inquiry error:', error);
         throw error;
       }
+      reportGoogleAdsConversion();
 
       // Send email notification
       await sendLeadNotification({

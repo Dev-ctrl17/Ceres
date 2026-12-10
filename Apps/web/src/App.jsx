@@ -16,6 +16,19 @@ const RouteCanonicalMetadata = () => {
   const isNoindexRoute = /^\/(?:login|admin(?:\/|$)|consultant-portal(?:\/|$)|register(?:\/|$)|refer-and-earn(?:\/|$)|thank-you(?:\/|$))/.test(pathname);
   const isNoindexVariant = isNoindexRoute || Boolean(search);
 
+  useEffect(() => {
+    if (
+      typeof window.captureAdAttribution !== "function" ||
+      typeof window.trackPageView !== "function"
+    ) {
+      console.error("[tracking] Google tag route tracking is unavailable.");
+      return;
+    }
+
+    window.captureAdAttribution();
+    window.trackPageView(pathname);
+  }, [pathname, search]);
+
   return (
     <Helmet>
       <link rel="canonical" href={canonicalUrl} />

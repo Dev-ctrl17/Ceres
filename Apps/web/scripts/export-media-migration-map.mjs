@@ -50,9 +50,7 @@ async function main() {
       .from('media_migration_map')
       .select('source_bucket,source_path,new_url')
       .range(offset, offset + 999);
-    if (error) {
-      throw new Error(`Could not export media migration mappings (${error.code || 'query failed'}).`);
-    }
+    if (error) throw error;
     for (const row of data || []) {
       if (!row.source_bucket || !row.source_path || !row.new_url) continue;
       if (!/^https:\/\/res\.cloudinary\.com\//i.test(row.new_url)) continue;
@@ -72,6 +70,7 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`Media mapping export failed: ${error.message}`);
+  console.error(`Media mapping export failed (${error?.code || 'unknown'}): ${error?.message || String(error)}`);
+  if (error?.hint) console.error(`Hint: ${error.hint}`);
   process.exitCode = 1;
 });
