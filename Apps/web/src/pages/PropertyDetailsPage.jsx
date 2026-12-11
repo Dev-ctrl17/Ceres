@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { MapPin, Bed, Bath, CheckCircle, MessageCircle, Phone, Calendar, FileText, X, ChevronLeft, ChevronRight, Banknote, Home } from 'lucide-react';
 import supabase from '@/lib/supabaseClient';
 import { getOptimizedImageUrl } from '@/lib/supabaseService';
-import { generatePropertySchema, generateAEOContent } from '@/lib/structuredData';
+import { generatePropertySchema, generateAEOContent, generateFAQSchema } from '@/lib/structuredData';
 import { isUUID, isUsablePropertySlug } from '@/lib/slug.js';
 import { getCanonicalUrl } from '@/lib/siteConfig.js';
 import { buildPropertySeo } from '@/lib/propertySeo.js';
