@@ -9,6 +9,13 @@ import { getPropertyArea, getPropertyListingName } from "@/lib/propertySeo.js";
 import { toCdnUrl } from "@/lib/imageUrl.js";
 import { filterKnownMissingMedia } from "@/lib/missingMedia.js";
 const LOCAL_PLACEHOLDER_IMAGE = "/property-image-placeholder.svg";
+const PURPOSE_LABELS = {
+  sale: "For Sale",
+  buy: "For Sale",
+  rent: "For Rent",
+  lease: "For Lease",
+  "short stay": "Short Stay",
+};
 
 const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
   const imageCandidates = filterKnownMissingMedia([
@@ -33,11 +40,10 @@ const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
   const area = getPropertyArea(property.address || property.location, property.city || property.location);
   const listingName = getPropertyListingName(property);
   const routeSegment = getPropertyRouteSegment(property);
-  const purposeLabel = property.purpose === "Buy"
-    ? "For Sale"
-    : property.purpose === "Rent"
-      ? "For Rent"
-      : null;
+  const normalizedPurpose = String(property.purpose ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  const purposeLabel = Object.hasOwn(PURPOSE_LABELS, normalizedPurpose)
+    ? PURPOSE_LABELS[normalizedPurpose]
+    : null;
   const hasBedrooms = Number(property.bedrooms) > 0;
   const hasBathrooms = Number(property.bathrooms) > 0;
 

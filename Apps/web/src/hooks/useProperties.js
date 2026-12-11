@@ -22,7 +22,9 @@ export const useProperties = (filters = {}) => {
         if (filters.status && filters.status !== 'all') {
           query = query.eq('status', filters.status);
         }
-        if (filters.purpose && filters.purpose !== 'all') {
+        if (Array.isArray(filters.purpose) && filters.purpose.length > 0) {
+          query = query.in('purpose', filters.purpose);
+        } else if (filters.purpose && filters.purpose !== 'all') {
           query = query.eq('purpose', filters.purpose);
         }
         if (filters.propertyType && filters.propertyType !== 'all') {
