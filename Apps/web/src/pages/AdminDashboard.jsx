@@ -247,7 +247,7 @@ const SubmissionsManager = () => {
         location: submission.location,
         address: submission.location,
         property_type: submission.property_type,
-        purpose: "Buy",
+        purpose: "Sale",
         status: "Available",
         images,
         image_url: images[0] || "",
@@ -508,7 +508,9 @@ const PropertiesManager = () => {
       area: property.area_sqft || property.area,
       description: property.description,
       type: property.property_type || property.type,
-      purpose: property.purpose || "Buy",
+      purpose: String(property.purpose || "").trim().toLowerCase() === "buy"
+        ? "Sale"
+        : property.purpose || "Sale",
       status: property.status,
     });
     // Populate existing images — prefer the full images array, fall back to image_url
@@ -669,7 +671,7 @@ const PropertiesManager = () => {
         bathrooms: parseInt(data.bathrooms),
         area_sqft: data.area,
         property_type: data.type,
-        purpose: data.purpose || "Buy",
+        purpose: data.purpose || "Sale",
         status: data.status || "Available",
         // Store the first image as the primary image_url
         image_url: allImages[0] || "",
@@ -791,14 +793,16 @@ const PropertiesManager = () => {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Purpose *</label>
-                <Controller name="purpose" control={control} defaultValue="Buy" render={({ field }) => (
+                <Controller name="purpose" control={control} defaultValue="Sale" render={({ field }) => (
                   <Select onValueChange={field.onChange} value={field.value}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select purpose" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Buy">Buy</SelectItem>
+                      <SelectItem value="Sale">Sale</SelectItem>
                       <SelectItem value="Rent">Rent</SelectItem>
+                      <SelectItem value="Lease">Lease</SelectItem>
+                      <SelectItem value="Short Stay">Short Stay</SelectItem>
                     </SelectContent>
                   </Select>
                 )} />

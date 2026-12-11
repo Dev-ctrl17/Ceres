@@ -9,8 +9,10 @@ import { Calculator, Home, FileText, CheckCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { usePageBackgrounds } from '@/hooks/usePageBackgrounds';
 
+const BUY_PURPOSES = ['Sale', 'Buy'];
+
 const BuyPage = () => {
-  const { properties, loading } = useProperties({ status: 'Available', purpose: 'Buy' });
+  const { properties, loading } = useProperties({ status: 'Available', purpose: BUY_PURPOSES });
   const { getBackground } = usePageBackgrounds();
 
   const buyingSteps = [

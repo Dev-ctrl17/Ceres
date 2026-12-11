@@ -59,7 +59,12 @@ const PropertiesPage = () => {
     }
 
     if (selectedPurpose !== 'all') {
-      filtered = filtered.filter(p => p.purpose === selectedPurpose);
+      filtered = filtered.filter(p => {
+        const purpose = String(p.purpose || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        return selectedPurpose === 'Buy'
+          ? purpose === 'sale' || purpose === 'buy'
+          : purpose === selectedPurpose.toLowerCase();
+      });
     }
 
     setFilteredProperties(filtered);
@@ -128,7 +133,7 @@ const PropertiesPage = () => {
                   className="px-4 py-2 rounded-md border border-input bg-background"
                 >
                   <option value="all">All Purposes</option>
-                  <option value="Buy">Buy</option>
+                  <option value="Buy">Sale / Buy</option>
                   <option value="Rent">Rent</option>
                 </select>
 
