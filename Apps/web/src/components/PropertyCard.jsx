@@ -33,6 +33,11 @@ const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
   const area = getPropertyArea(property.address || property.location, property.city || property.location);
   const listingName = getPropertyListingName(property);
   const routeSegment = getPropertyRouteSegment(property);
+  const purposeLabel = property.purpose === "Buy"
+    ? "For Sale"
+    : property.purpose === "Rent"
+      ? "For Rent"
+      : null;
   const hasBedrooms = Number(property.bedrooms) > 0;
   const hasBathrooms = Number(property.bathrooms) > 0;
 
@@ -84,11 +89,20 @@ const PropertyCard = ({ property, featured = false, onImageUnavailable }) => {
               onError={handleImageError}
             />
           ) : null}
-          {property.is_verified && (
-            <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
-              <CheckCircle className="w-3 h-3 mr-1" />
-              Verified
-            </Badge>
+          {(purposeLabel || property.is_verified) && (
+            <div className="absolute top-3 left-3 flex flex-col items-start gap-2">
+              {purposeLabel && (
+                <Badge className="bg-primary text-primary-foreground">
+                  {purposeLabel}
+                </Badge>
+              )}
+              {property.is_verified && (
+                <Badge className="bg-primary text-primary-foreground">
+                  <CheckCircle className="w-3 h-3 mr-1" />
+                  Verified
+                </Badge>
+              )}
+            </div>
           )}
           {featured && (
             <Badge className="absolute top-3 right-3 bg-stone-900 text-white">
