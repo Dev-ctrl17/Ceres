@@ -74,6 +74,7 @@ export const cspDirectives = {
   ],
   'media-src': [
     "'self'",
+    "blob:",
     "https://res.cloudinary.com",
     "https://lrmljudwbzjawafuztwp.supabase.co",
   ],
