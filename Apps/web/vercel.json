@@ -45,7 +45,16 @@
   ],
   "headers": [
     {
-      "source": "/((?!refer-and-earn(?:/|$)).*)",
+      "source": "/properties/captain-court-promo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/((?!refer-and-earn(?:/|$)|properties/captain-court-promo(?:/|$)).*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

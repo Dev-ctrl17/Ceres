@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REDIRECTED_PROPERTY_SLUGS = new Set([
   'exquiisite-5-bedroom-fully-detached-smart-luxury-residence',
+  'captain-court-promo',
 ]);
 
 // Load .env file manually (Vite loads it for config, but this script may also be run standalone)
@@ -102,6 +103,8 @@ export async function getAllRoutes() {
   } else {
     console.warn('[getRoutes] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY — skipping property routes');
   }
+
+  routes.push('/properties/captain-court-promo');
 
   if (supabaseUrl && supabaseAnonKey) {
     try {
