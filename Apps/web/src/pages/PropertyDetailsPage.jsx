@@ -23,6 +23,7 @@ import { toCdnUrl } from '@/lib/imageUrl.js';
 import { resolveMediaUrl, rewriteMediaContent } from '@/lib/mediaUrls.js';
 import { getCloudinaryVideoUrl, getCloudinaryVideoPosterUrl } from '@/lib/cloudinaryUrls.js';
 import { company, getInternationalPhoneNumber, getWhatsAppUrl } from '@/config/company.js';
+import { CAPTAIN_COURT_PROMO, createCaptainCourtPromoProperty } from '@/lib/captainCourtPromo.js';
 
 const PROPERTY_IMAGE_PLACEHOLDER = '/property-image-placeholder.svg';
 
@@ -85,6 +86,7 @@ const parsePropertyDescription = (description) => {
 const PropertyDetailsPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const isPromoListing = slug === CAPTAIN_COURT_PROMO.slug;
   const [property, setProperty] = useState(null);
   const [similarProperties, setSimilarProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -98,6 +100,22 @@ const PropertyDetailsPage = () => {
   }, [currentImageIndex, lightboxOpen]);
 
   useEffect(() => {
+    if (!isPromoListing) return undefined;
+
+    const redirectToOriginal = () => {
+      window.location.replace(`/properties/${CAPTAIN_COURT_PROMO.sourceSlug}`);
+    };
+    const delay = CAPTAIN_COURT_PROMO.expiresAt - Date.now();
+    if (delay <= 0) {
+      redirectToOriginal();
+      return undefined;
+    }
+
+    const timeout = window.setTimeout(redirectToOriginal, delay);
+    return () => window.clearTimeout(timeout);
+  }, [isPromoListing]);
+
+  useEffect(() => {
     const fetchProperty = async () => {
       if (!isUsablePropertySlug(slug)) {
         setProperty(null);
@@ -109,6 +127,11 @@ const PropertyDetailsPage = () => {
       setProperty(null);
       setLoading(true);
       try {
+        if (isPromoListing && Date.now() >= CAPTAIN_COURT_PROMO.expiresAt) {
+          window.location.replace(`/properties/${CAPTAIN_COURT_PROMO.sourceSlug}`);
+          return;
+        }
+
         // Legacy UUID redirect (edge func /api/propertyRedirect.js on prod;
         // this guard covers local dev + non-Vercel hosts).
         if (isUUID(slug)) {
@@ -129,12 +152,13 @@ const PropertyDetailsPage = () => {
         const { data: record, error } = await supabase
           .from('properties')
           .select('*')
-          .eq('slug', slug)
+          .eq('slug', isPromoListing ? CAPTAIN_COURT_PROMO.sourceSlug : slug)
           .single();
 
         if (error) throw error;
 
-        setProperty(rewriteMediaContent(record, 'property-images'));
+        const displayRecord = isPromoListing ? createCaptainCourtPromoProperty(record) : record;
+        setProperty(rewriteMediaContent(displayRecord, 'property-images'));
 
 
         const targetPrice = Number(String(record.price || '').replace(/[^\d.]/g, ''));
@@ -186,7 +210,7 @@ const PropertyDetailsPage = () => {
     };
 
     fetchProperty();
-  }, [slug, navigate]);
+  }, [slug, navigate, isPromoListing]);
 
   if (loading) {
     return (
@@ -261,6 +285,10 @@ const PropertyDetailsPage = () => {
 
   const propertySeo = buildPropertySeo(property);
   const propertyTitle = String(property.title || propertySeo.listingName || 'Luxury Property').trim();
+  const pageTitle = isPromoListing ? CAPTAIN_COURT_PROMO.title : `${propertyTitle} | ${company.name}`;
+  const seoDescription = isPromoListing
+    ? 'One-week promo: 5-bedroom fully detached duplex at Captain Court, Lekki Palm City, Lekki Ajah, Lagos for NGN 180,000,000. Valid through 19 December 2026.'
+    : propertySeo.description;
   const location = propertySeo.area || property.location || property.city || property.state || '';
 
   const propertyAmenities = property.amenities
@@ -285,7 +313,9 @@ const PropertyDetailsPage = () => {
     ? `The listing places this property in ${listingLocation}.`
     : `The listing does not specify a property location; contact ${company.name} to confirm it before arranging a viewing.`;
   const numericPrice = Number(String(property.price || '').replace(/[^\d.]/g, ''));
-  const publishedPrice = Number.isFinite(numericPrice) && numericPrice > 0
+  const publishedPrice = isPromoListing
+    ? 'NGN 180,000,000'
+    : Number.isFinite(numericPrice) && numericPrice > 0
     ? formatPrice(numericPrice)
     : descriptionSections.price || '';
   const phoneSummary = company.phoneNumbers.join(' or ');
@@ -326,13 +356,14 @@ const PropertyDetailsPage = () => {
   return (
     <>
       <Helmet>
-        <title>{`${propertyTitle} | ${company.name}`}</title>
-        <meta name="description" content={propertySeo.description} />
+        <title>{pageTitle}</title>
+        <meta name="description" content={seoDescription} />
+        {isPromoListing && <meta name="robots" content="noindex, nofollow" />}
         <link rel="canonical" href={canonicalUrl} />
         
         {/* Open Graph */}
-        <meta property="og:title" content={`${propertyTitle} | ${company.name}`} />
-        <meta property="og:description" content={propertySeo.description} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={seoDescription} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={canonicalUrl} />
         <meta property="og:image" content={socialImage} />
@@ -341,8 +372,8 @@ const PropertyDetailsPage = () => {
         
         {/* Twitter Card */}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`${propertyTitle} | ${company.name}`} />
-        <meta name="twitter:description" content={propertySeo.description} />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={seoDescription} />
         <meta name="twitter:image" content={socialImage} />
         
         {/* JSON-LD Structured Data */}
@@ -404,8 +435,24 @@ const PropertyDetailsPage = () => {
                   )}
                 </div>
 
+                {isPromoListing && (
+                  <div
+                    role="note"
+                    className="mb-4 rounded-xl bg-red-700 px-4 py-4 text-center text-sm font-bold leading-relaxed text-white sm:px-6 sm:text-base"
+                  >
+                    {CAPTAIN_COURT_PROMO.banner}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-                  <p className="text-4xl font-bold text-primary">{publishedPrice || 'Price on request'}</p>
+                  {isPromoListing ? (
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <del className="text-lg font-semibold text-muted-foreground sm:text-2xl">NGN 270,000,000</del>
+                      <p className="text-3xl font-extrabold text-primary sm:text-4xl">NGN 180,000,000</p>
+                    </div>
+                  ) : (
+                    <p className="text-4xl font-bold text-primary">{publishedPrice || 'Price on request'}</p>
+                  )}
                   {property.property_type && (
                     <Badge variant="outline" className="text-base px-4 py-2">{property.property_type}</Badge>
                   )}
@@ -616,7 +663,7 @@ const PropertyDetailsPage = () => {
 
                   {/* WhatsApp Now */}
                   <a
-                    href={`${getWhatsAppUrl(company.phoneNumbers[0])}?text=${encodeURIComponent(`I'm interested in ${property.title} in ${property.location || ''}${publishedPrice ? ` - ${publishedPrice}` : ''}`)}`}
+                    href={`${getWhatsAppUrl(company.phoneNumbers[0])}?text=${encodeURIComponent(isPromoListing ? CAPTAIN_COURT_PROMO.whatsappMessage : `I'm interested in ${property.title} in ${property.location || ''}${publishedPrice ? ` - ${publishedPrice}` : ''}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20BA5A] text-white font-bold text-base px-6 py-4 rounded-xl mb-4 transition-all duration-300 hover:scale-[1.02] shadow-lg"

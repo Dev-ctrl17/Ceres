@@ -19,6 +19,7 @@ const REDIRECTED_PROPERTY_SLUGS = new Set([
   'governor-s-consent-approved-building-plan-dhu4',
   '-long-lease-investment-opportunity',
   'exquiisite-5-bedroom-fully-detached-smart-luxury-residence',
+  'captain-court-promo',
 ]);
 const LANDING_SLUGS = new Map([
   ['house-for-sale-lekki', 'houses-for-sale-lekki'],
